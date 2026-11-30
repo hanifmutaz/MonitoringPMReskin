@@ -18,7 +18,7 @@ const H = 250;
 const M = { top: 40, right: 12, bottom: 30, left: 40 };
 const PLOT_W = W - M.left - M.right;
 const PLOT_H = H - M.top - M.bottom;
-const BAR_W = 30;
+const DEFAULT_BAR_W = 30;
 const BAR_GAP = 2; // jarak permukaan antar batang bersebelahan
 const COLOR_TOTAL = 'color-mix(in srgb, var(--accent) 32%, var(--panel))';
 const COLOR_ONTIME = 'var(--accent)';
@@ -56,8 +56,10 @@ function LegendSwatch({ color, label }) {
  * @param {string} props.title
  * @param {{key:string,label:string,caption:string,cell:{percentage:number|null,total:number,on_time_count:number}}[]} props.rows
  * @param {boolean} [props.beforeStart] periode di luar batas awal hitung ketepatan
+ * @param {number} [props.barWidth] lebar tiap batang (px di viewBox); kecilkan kalau grupnya banyak (mis. 6 minggu)
  */
-function KetepatanBarChart({ title, rows, beforeStart = false }) {
+function KetepatanBarChart({ title, rows, beforeStart = false, barWidth = DEFAULT_BAR_W }) {
+  const BAR_W = barWidth;
   const uid = useId();
   const [hover, setHover] = useState(null);
 

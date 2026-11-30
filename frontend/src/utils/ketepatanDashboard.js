@@ -21,6 +21,14 @@ export function monthLabel(monthKey, style = 'long') {
   return `${MONTH_NAMES[m - 1]} ${y}`;
 }
 
+/** Rentang minggu untuk label: ('2026-11-02','2026-11-08') -> '2–8 Nov'; 1 hari -> '1 Nov'; lintas bulan tidak terjadi (minggu dipotong bulan). */
+export function weekRangeLabel(from, to) {
+  const d1 = Number(String(from).slice(8, 10));
+  const d2 = Number(String(to).slice(8, 10));
+  const mon = monthLabel(String(from).slice(0, 7), 'name');
+  return d1 === d2 ? `${d1} ${mon}` : `${d1}–${d2} ${mon}`;
+}
+
 /** Geser bulan: shiftMonth('2026-01', -1) -> '2025-12'. */
 export function shiftMonth(monthKey, delta) {
   const [y, m] = monthKey.split('-').map(Number);
@@ -173,6 +181,7 @@ export function viewFromLocal(data) {
     bulan: { beforeStart: data.bulan.before_start, part: cell(data.bulan.part), monthly: cell(data.bulan.monthly), weekly: cell(data.bulan.weekly) },
     tahun: { beforeStart: data.tahun.before_start, part: cell(data.tahun.part), monthly: cell(data.tahun.monthly), weekly: cell(data.tahun.weekly) },
     byMonth: data.by_month,
+    byWeek: data.by_week ?? null, // backend lama belum mengirim by_week
     trend: data.trend.map((r) => ({ month: r.month, part: cell(r.part), monthly: cell(r.monthly), weekly: cell(r.weekly) })),
     belowTarget: { bulan: data.below_target.bulan, tahun: data.below_target.tahun },
   };
@@ -200,6 +209,7 @@ export function viewFromRemote(summary, ketepatanAttention = []) {
       weekly: cell({ percentage: summary.ketepatan_pm_weekly_percentage, total: summary.ketepatan_pm_weekly_total }),
     },
     byMonth: null,
+    byWeek: null,
     trend: (summary.ketepatan_trend ?? []).map((r) => ({ month: r.month, part: null, monthly: cell(r.monthly), weekly: cell(r.weekly) })),
     belowTarget: { bulan: null, tahun: ketepatanAttention },
   };

@@ -31,7 +31,7 @@ import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Skeleton } from '../components/ui/skeleton';
 import { EmptyState } from '../components/ui/empty-state';
 import { Button } from '../components/ui/button';
-import { monthLabel, viewFromLocal, viewFromRemote } from '../utils/ketepatanDashboard';
+import { monthLabel, weekRangeLabel, viewFromLocal, viewFromRemote } from '../utils/ketepatanDashboard';
 
 const HEALTH_STAT_CLASS = {
   ok: { bg: 'bg-ok-dim', text: 'text-ok', border: 'border-ok/20' },
@@ -212,8 +212,8 @@ function DashboardPage() {
         </div>
       )}
 
-      {/* Ketepatan bulan & tahun sebagai grouped bar chart (Total event vs Tepat waktu) */}
-      {view && (
+      {/* Site lain hanya punya angka bulan/tahun berjalan (tanpa data per bulan): tampil sebagai bar chart ringkas */}
+      {view && !view.byMonth && (
         <div className={`grid grid-cols-1 gap-5 ${view.bulan ? 'xl:grid-cols-2' : ''} ${dim}`}>
           {view.bulan && (
             <Card className="h-full">
@@ -241,23 +241,37 @@ function DashboardPage() {
         </div>
       )}
 
-      {/* Chart per bulan + tren 6 bulan: berdampingan di layar lebar */}
+      {/* Ketepatan per bulan dalam 1 tahun (Jan-Des) */}
+      {view && view.byMonth && (
+        <Card className={dim}>
+          <CardHeader className="flex-wrap gap-2">
+            <CardTitle>Ketepatan PM per Bulan ({view.year})</CardTitle>
+            <Tabs value={yearView} onValueChange={setYearView}>
+              <TabsList aria-label="Bentuk chart per bulan">
+                <TabsTrigger value="bar">Batang</TabsTrigger>
+                <TabsTrigger value="line">Garis</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </CardHeader>
+          {yearView === 'bar'
+            ? <KetepatanYearBarChart byMonth={view.byMonth} selectedMonth={view.month} />
+            : <KetepatanYearChart byMonth={view.byMonth} selectedMonth={view.month} />}
+        </Card>
+      )}
+
+      {/* Breakdown PM Weekly per minggu di bulan terpilih + tren 6 bulan */}
       {view && (
-        <div className={`grid grid-cols-1 gap-5 ${view.byMonth && yearView === 'line' ? 'xl:grid-cols-2' : ''} ${dim}`}>
-          {view.byMonth && (
+        <div className={`grid grid-cols-1 gap-5 ${view.byWeek ? 'xl:grid-cols-2' : ''} ${dim}`}>
+          {view.byWeek && (
             <Card className="h-full">
-              <CardHeader className="flex-wrap gap-2">
-                <CardTitle>Ketepatan PM per Bulan ({view.year})</CardTitle>
-                <Tabs value={yearView} onValueChange={setYearView}>
-                  <TabsList aria-label="Bentuk chart per bulan">
-                    <TabsTrigger value="bar">Batang</TabsTrigger>
-                    <TabsTrigger value="line">Garis</TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              </CardHeader>
-              {yearView === 'bar'
-                ? <KetepatanYearBarChart byMonth={view.byMonth} selectedMonth={view.month} />
-                : <KetepatanYearChart byMonth={view.byMonth} selectedMonth={view.month} />}
+              <KetepatanBarChart
+                title={`Ketepatan PM Weekly per Minggu (${monthLabel(view.month)})`}
+                beforeStart={view.bulan.beforeStart}
+                barWidth={24}
+                rows={view.byWeek
+                  .filter((w) => !w.future)
+                  .map((w) => ({ key: `w${w.index}`, label: `Minggu ${w.index}`, caption: weekRangeLabel(w.from, w.to), cell: w.weekly }))}
+              />
             </Card>
           )}
           <KetepatanTrendPanel data={view.trend} currentMonth={view.currentMonth} selectedMonth={view.month} />

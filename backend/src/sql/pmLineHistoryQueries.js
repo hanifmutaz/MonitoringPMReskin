@@ -142,6 +142,23 @@ async function getKetepatanByMonth({ dateFrom, dateTo }, runner = db) {
   return result.rows;
 }
 
+// Ketepatan PM WEEKLY per hari (tgl_input) dalam rentang [dateFrom, dateTo] inklusif. Dikelompokkan per hari
+// (bukan per minggu di SQL) supaya batas minggu didefinisikan di satu tempat saja (utils/ketepatanPeriod.weeksOfMonth).
+async function getKetepatanWeeklyByDay({ dateFrom, dateTo }, runner = db) {
+  const result = await runner.query(
+    `SELECT
+       to_char(tgl_input, 'YYYY-MM-DD') AS day,
+       COUNT(*) FILTER (WHERE on_time IS NOT NULL) AS total,
+       COUNT(*) FILTER (WHERE on_time = TRUE) AS on_time_count
+     FROM pm_monthly_history
+     WHERE jenis_pm = 'WEEKLY' AND tgl_input >= $1 AND tgl_input <= $2 AND deleted_at IS NULL
+     GROUP BY 1
+     ORDER BY 1 ASC`,
+    [dateFrom, dateTo]
+  );
+  return result.rows;
+}
+
 // dateTo OPSIONAL (inklusif) - wajib diisi buat periode lampau (backdate), kalau tidak
 // hasilnya ikut menyedot bulan-bulan sesudah periode itu. Tanpa dateTo = sampai sekarang.
 async function getKetepatanPerLine({ dateFrom, dateTo }, runner = db) {
@@ -196,5 +213,6 @@ module.exports = {
   create,
   getKetepatanOverall,
   getKetepatanByMonth,
+  getKetepatanWeeklyByDay,
   getKetepatanPerLine,
 };

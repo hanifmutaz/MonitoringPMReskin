@@ -390,6 +390,14 @@ async function getKetepatanByMonthRange({ from, to }) {
   return result;
 }
 
+// Ketepatan PM WEEKLY per hari untuk rentang tanggal (inklusif) -> [{day:'YYYY-MM-DD', total, on_time_count}].
+// Awal rentang dipotong ketepatan_start_date. Hari tanpa event tidak ada di hasil.
+async function getKetepatanWeeklyByDay({ from, to }) {
+  const startDate = await getKetepatanStartDate();
+  const rows = await pmLineHistoryQueries.getKetepatanWeeklyByDay({ dateFrom: clampFrom(from, startDate), dateTo: to });
+  return rows.map((r) => ({ day: r.day, total: Number(r.total), on_time_count: Number(r.on_time_count) }));
+}
+
 // Tren N bulan terakhir (termasuk bulan ini) -> Map 'YYYY-MM' -> {monthly, weekly}.
 async function getKetepatanMonthlyTrend(months = 6) {
   return getKetepatanByMonthRange({
@@ -433,6 +441,7 @@ module.exports = {
   resolveTglInput,
   getKetepatanSummary,
   getKetepatanByMonthRange,
+  getKetepatanWeeklyByDay,
   getKetepatanMonthlyTrend,
   getKetepatanPerLine,
 };

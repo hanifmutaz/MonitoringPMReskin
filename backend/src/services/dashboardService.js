@@ -388,7 +388,8 @@ async function getKetepatanDashboard({ month } = {}) {
   const yearRange = ketepatanPeriod.rangeOf('year', selected);
   const trendRange = { from: ketepatanPeriod.monthStart(trendKeys[0]), to: ketepatanPeriod.monthEnd(selected) };
 
-  const [partYear, lineYear, partTrend, lineTrend, belowMonth, belowYear, startDateRaw] = await Promise.all([
+  const selectedRange = ketepatanPeriod.rangeOf('month', selected);
+  const [partYear, lineYear, partTrend, lineTrend, belowMonth, belowYear, startDateRaw, weeklyDays] = await Promise.all([
     pmPartHistoryService.getKetepatanByMonthRange(yearRange),
     pmLineHistoryService.getKetepatanByMonthRange(yearRange),
     pmPartHistoryService.getKetepatanByMonthRange(trendRange),
@@ -396,6 +397,7 @@ async function getKetepatanDashboard({ month } = {}) {
     getKetepatanBelowTarget({ period: 'month', month: selected }),
     getKetepatanBelowTarget({ period: 'year', month: selected }),
     settingsService.getSetting('ketepatan_start_date'),
+    pmLineHistoryService.getKetepatanWeeklyByDay(selectedRange),
   ]);
 
   const startDate = typeof startDateRaw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(startDateRaw) ? startDateRaw : null;
@@ -404,6 +406,15 @@ async function getKetepatanDashboard({ month } = {}) {
   const byMonth = yearMonths.map((m) => (m > selected
     ? { month: m, part: ketepatanCell(null), monthly: ketepatanCell(null), weekly: ketepatanCell(null), future: true }
     : { ...rowForMonth(m, partYear, lineYear), future: false }));
+  // Breakdown PM Weekly per minggu (Senin-Minggu, dipotong batas bulan) di bulan terpilih. Minggu yang
+  // belum dimulai (setelah hari ini) ditandai future, bukan 0%.
+  const today = dateUtils.todayString();
+  const byWeek = ketepatanPeriod.weeksOfMonth(selected).map((w) => {
+    const inWeek = weeklyDays.filter((d) => d.day >= w.from && d.day <= w.to);
+    const weekly = sumKetepatanCells(inWeek.map((d) => ketepatanCell(d)));
+    return { index: w.index, from: w.from, to: w.to, future: w.from > today, weekly: w.from > today ? ketepatanCell(null) : weekly };
+  });
+
   const selectedRow = byMonth.find((r) => r.month === selected);
   const ytd = byMonth.filter((r) => !r.future);
 
@@ -426,6 +437,7 @@ async function getKetepatanDashboard({ month } = {}) {
       weekly: sumKetepatanCells(ytd.map((r) => r.weekly)),
     },
     by_month: byMonth,
+    by_week: byWeek,
     trend: trendKeys.map((m) => rowForMonth(m, partTrend, lineTrend)),
     below_target: { bulan: belowMonth.items, tahun: belowYear.items },
   };

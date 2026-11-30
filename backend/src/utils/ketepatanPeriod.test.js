@@ -10,6 +10,7 @@ const {
   monthsOfYear,
   trendMonths,
   rangeOf,
+  weeksOfMonth,
   resolveMonthParam,
   isBeforeStartDate,
 } = require('./ketepatanPeriod');
@@ -89,5 +90,36 @@ describe('ketepatanPeriod - rentang & validasi', () => {
     assert.equal(isBeforeStartDate('2026-05-31', ''), false);
     assert.equal(isBeforeStartDate('2026-05-31', null), false);
     assert.equal(isBeforeStartDate('2026-05-31', 'bukan-tanggal'), false);
+  });
+});
+
+
+describe('ketepatanPeriod - weeksOfMonth', () => {
+  test('November 2026 (1 Nov = Minggu): minggu pertama cuma 1 hari, minggu terakhir 1 hari (30 Nov = Senin)', () => {
+    const w = weeksOfMonth('2026-11');
+    assert.equal(w.length, 6);
+    assert.deepEqual(w[0], { index: 1, from: '2026-11-01', to: '2026-11-01' });
+    assert.deepEqual(w[1], { index: 2, from: '2026-11-02', to: '2026-11-08' });
+    assert.deepEqual(w[5], { index: 6, from: '2026-11-30', to: '2026-11-30' });
+  });
+
+  test('bulan dimulai hari Senin (Juni 2026): minggu pertama penuh 7 hari, Februari kabisat dipotong 29', () => {
+    const june = weeksOfMonth('2026-06');
+    assert.deepEqual(june[0], { index: 1, from: '2026-06-01', to: '2026-06-07' });
+    assert.equal(june[june.length - 1].to, '2026-06-30');
+    const feb2028 = weeksOfMonth('2028-02');
+    assert.equal(feb2028[feb2028.length - 1].to, '2028-02-29');
+  });
+
+  test('minggu berurutan tanpa celah dan tanpa tumpang tindih, menutup seluruh bulan', () => {
+    for (const month of ['2026-01', '2026-02', '2026-03', '2026-08', '2026-12']) {
+      const w = weeksOfMonth(month);
+      assert.equal(w[0].from, `${month}-01`);
+      assert.equal(w[w.length - 1].to, monthEnd(month));
+      for (let i = 1; i < w.length; i += 1) {
+        const prevEndDay = Number(w[i - 1].to.slice(8));
+        assert.equal(Number(w[i].from.slice(8)), prevEndDay + 1);
+      }
+    }
   });
 });

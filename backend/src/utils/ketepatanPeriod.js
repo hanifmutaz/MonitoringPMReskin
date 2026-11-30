@@ -68,6 +68,27 @@ function rangeOf(period, monthKey) {
 }
 
 /**
+ * Minggu kalender (Senin-Minggu) yang beririsan dengan bulan itu, DIPOTONG batas bulan: minggu pertama
+ * mulai tanggal 1, minggu terakhir berakhir di hari terakhir bulan. Murni (UTC, tanpa timezone).
+ * '2026-11' (1 Nov = Minggu) -> [{index:1, from:'2026-11-01', to:'2026-11-01'}, {index:2, from:'2026-11-02', to:'2026-11-08'}, ...]
+ * @returns {{index:number, from:string, to:string}[]}
+ */
+function weeksOfMonth(monthKey) {
+  const [y, m] = monthKey.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const weeks = [];
+  let startDay = 1;
+  while (startDay <= lastDay) {
+    const dow = new Date(Date.UTC(y, m - 1, startDay)).getUTCDay(); // 0 = Minggu
+    const daysToSunday = (7 - dow) % 7;
+    const endDay = Math.min(lastDay, startDay + daysToSunday);
+    weeks.push({ index: weeks.length + 1, from: `${monthKey}-${pad2(startDay)}`, to: `${monthKey}-${pad2(endDay)}` });
+    startDay = endDay + 1;
+  }
+  return weeks;
+}
+
+/**
  * Validasi parameter ?month. Kosong -> bulan sekarang. Format salah atau bulan di MASA DEPAN
  * (belum ada event yang bisa dinilai) -> error. Murni.
  * @returns {{ok:true, month:string} | {ok:false, message:string}}
@@ -97,6 +118,7 @@ module.exports = {
   monthsOfYear,
   trendMonths,
   rangeOf,
+  weeksOfMonth,
   resolveMonthParam,
   isBeforeStartDate,
 };
