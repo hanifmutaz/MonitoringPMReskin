@@ -116,7 +116,7 @@ function LateLineEvidenceModal({ lineId, lineName, onClose }) {
                 <table className="w-full border-collapse">
                   <thead>
                     <tr>
-                      {['Tanggal', 'PM', 'PIC', 'Alasan Telat'].map((h) => (
+                      {['Tanggal', 'PM', 'PIC', 'Alasan Telat', 'Action Pencegahan'].map((h) => (
                         <th key={h} scope="col" className="border-b border-border px-2 py-1.5 text-left font-[var(--font-mono)] text-[11px] uppercase tracking-[0.5px] text-[var(--text-faint)]">{h}</th>
                       ))}
                     </tr>
@@ -129,6 +129,9 @@ function LateLineEvidenceModal({ lineId, lineName, onClose }) {
                         <td className="border-b border-[var(--border-soft)] px-2 py-2 text-xs">{e.pic_name || '-'}</td>
                         <td className="max-w-[260px] border-b border-[var(--border-soft)] px-2 py-2 text-xs text-[var(--text-dim)]">
                           {e.alasan_telat || <span className="text-[var(--text-faint)]">Tidak ada alasan (data sebelum fitur ini)</span>}
+                        </td>
+                        <td className="max-w-[260px] border-b border-[var(--border-soft)] px-2 py-2 text-xs text-[var(--text-dim)]">
+                          {e.action_pencegahan || <span className="text-[var(--text-faint)]">Belum diisi</span>}
                         </td>
                       </tr>
                     ))}

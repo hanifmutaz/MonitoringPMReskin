@@ -1,6 +1,6 @@
 // src/validators/pmPartHistoryValidator.js
 const dateUtils = require('../utils/dateUtils');
-const { validateAlasanTelatShape } = require('../utils/alasanTelat');
+const { validateAlasanTelatShape, validateActionPencegahanShape } = require('../utils/alasanTelat');
 const { validateRemark } = require('../utils/historyRemark');
 
 function validateCreateHistory(body) {
@@ -43,11 +43,13 @@ function validateCreateHistory(body) {
   // Wajib-tidaknya ditentukan service (hanya kalau PM terbukti telat); di sini cuma cek bentuk.
   const alasanErr = validateAlasanTelatShape(body && body.alasan_telat);
   if (alasanErr) errors.alasan_telat = alasanErr;
+  const actionErr = validateActionPencegahanShape(body && body.action_pencegahan);
+  if (actionErr) errors.action_pencegahan = actionErr;
 
   return { valid: Object.keys(errors).length === 0, errors };
 }
 
-// Edit history PM Part: HANYA Remark, PIC, dan Alasan Telat. Tanggal ganti, counter, jenis
+// Edit history PM Part: HANYA Remark, PIC, Alasan Telat, dan Action Pencegahan. Tanggal ganti, counter, jenis
 // dan ketepatan sengaja TIDAK bisa diedit karena menentukan counter wear & KPI ketepatan.
 // Remark tetap wajib (jadi baris lama yang remark-nya kosong bisa dilengkapi).
 function validateUpdateHistory(body) {
@@ -63,6 +65,8 @@ function validateUpdateHistory(body) {
 
   const alasanErr = validateAlasanTelatShape(body && body.alasan_telat);
   if (alasanErr) errors.alasan_telat = alasanErr;
+  const actionErr = validateActionPencegahanShape(body && body.action_pencegahan);
+  if (actionErr) errors.action_pencegahan = actionErr;
 
   return { valid: Object.keys(errors).length === 0, errors };
 }

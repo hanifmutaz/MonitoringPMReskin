@@ -166,6 +166,7 @@ async function getLateLineEvidence(lineId) {
       tanggal: e.tgl_input,
       pic_name: e.pic_name,
       alasan_telat: e.alasan_telat,
+      action_pencegahan: e.action_pencegahan ?? null,
       catatan: e.keterangan,
     })),
     ...partEvents.map((e) => ({
@@ -174,6 +175,7 @@ async function getLateLineEvidence(lineId) {
       tanggal: e.tgl_ganti,
       pic_name: e.pic_name,
       alasan_telat: e.alasan_telat,
+      action_pencegahan: e.action_pencegahan ?? null,
       catatan: e.remark,
       counter: Number(e.counter_saat_diganti),
       target_shot: Number(e.target_shot),
@@ -209,6 +211,7 @@ function buildKetepatanLateEvents(lineEvents = [], partEvents = []) {
     late: e.telat_hari === null || e.telat_hari === undefined ? null : { unit: 'hari', value: Number(e.telat_hari) },
     pic_name: e.pic_name,
     alasan_telat: e.alasan_telat,
+    action_pencegahan: e.action_pencegahan ?? null,
     catatan: e.keterangan,
   }));
   const fromPart = partEvents.map((e) => {
@@ -222,6 +225,7 @@ function buildKetepatanLateEvents(lineEvents = [], partEvents = []) {
       late: { unit: 'shot', value: over, percent: target > 0 ? round1((over / target) * 100) : null },
       pic_name: e.pic_name,
       alasan_telat: e.alasan_telat,
+      action_pencegahan: e.action_pencegahan ?? null,
       catatan: e.remark,
       counter: Number(e.counter_saat_diganti),
       target_shot: target,

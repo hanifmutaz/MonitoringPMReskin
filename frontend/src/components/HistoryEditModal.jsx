@@ -1,7 +1,7 @@
 // src/components/HistoryEditModal.jsx
 //
 // Edit history PM Part / PM Line. Sengaja TERBATAS: hanya Remark (Keterangan), PIC, dan
-// Alasan Keterlambatan (kalau PM-nya telat). Tanggal, counter, jenis dan ketepatan tidak
+// Alasan Keterlambatan + Action Pencegahan (kalau PM-nya telat). Tanggal, counter, jenis dan ketepatan tidak
 // bisa diubah karena menentukan counter wear / baseline PM / KPI ketepatan.
 // Remark WAJIB: baris lama yang remark-nya kosong dilengkapi lewat dialog ini.
 import { useState } from 'react';
@@ -27,6 +27,7 @@ function HistoryEditModal({ title, subtitle, remarkField, remarkLabel, item, mut
     remark: item[remarkField] || '',
     pic_name: item.pic_name || '',
     alasan_telat: item.alasan_telat || '',
+    action_pencegahan: item.action_pencegahan || '',
   });
   const [errors, setErrors] = useState({});
 
@@ -38,6 +39,7 @@ function HistoryEditModal({ title, subtitle, remarkField, remarkLabel, item, mut
     if (form.remark.trim().length < 3) next[remarkField] = `${remarkLabel} wajib diisi (minimal 3 karakter)`;
     if (!form.pic_name.trim()) next.pic_name = 'PIC wajib diisi';
     if (isLate && form.alasan_telat.trim().length < 5) next.alasan_telat = 'Alasan keterlambatan wajib diisi (minimal 5 karakter)';
+    if (isLate && form.action_pencegahan.trim().length < 5) next.action_pencegahan = 'Action pencegahan wajib diisi (minimal 5 karakter)';
     if (Object.keys(next).length > 0) {
       setErrors(next);
       return;
@@ -49,7 +51,7 @@ function HistoryEditModal({ title, subtitle, remarkField, remarkLabel, item, mut
         id: item.id,
         [remarkField]: form.remark.trim(),
         pic_name: form.pic_name.trim(),
-        ...(isLate ? { alasan_telat: form.alasan_telat.trim() } : {}),
+        ...(isLate ? { alasan_telat: form.alasan_telat.trim(), action_pencegahan: form.action_pencegahan.trim() } : {}),
       });
       onClose();
     } catch (err) {
@@ -104,6 +106,24 @@ function HistoryEditModal({ title, subtitle, remarkField, remarkLabel, item, mut
                 required
               />
               {errors.alasan_telat && <p className="mt-1 text-[11px] text-[var(--danger)]">{errors.alasan_telat}</p>}
+            </div>
+          )}
+
+          {isLate && (
+            <div>
+              <Label className="mb-2.5" htmlFor="history-edit-action">
+                Action Pencegahan (agar tidak terulang) <span className="text-[var(--danger)]">*</span>
+              </Label>
+              <Textarea
+                id="history-edit-action"
+                className="min-h-[60px]"
+                value={form.action_pencegahan}
+                onChange={(e) => update('action_pencegahan', e.target.value)}
+                placeholder="Apa yang dilakukan supaya keterlambatan ini tidak terulang?"
+                maxLength={500}
+                required
+              />
+              {errors.action_pencegahan && <p className="mt-1 text-[11px] text-[var(--danger)]">{errors.action_pencegahan}</p>}
             </div>
           )}
         </div>

@@ -48,6 +48,14 @@ const baseColumns = [
     render: (item) => item.alasan_telat || '-',
   },
   {
+    key: 'action_pencegahan',
+    header: 'Action Pencegahan',
+    className: 'max-w-[240px] text-xs text-[var(--text-dim)]',
+    render: (item) =>
+      item.action_pencegahan ||
+      (item.on_time === false ? <span className="font-semibold text-warn">Belum diisi</span> : '-'),
+  },
+  {
     key: 'keterangan',
     header: 'Keterangan',
     className: 'max-w-[240px] text-xs text-[var(--text-dim)]',

@@ -2,7 +2,7 @@
 const db = require('../config/db');
 
 const LIST_SELECT = `
-  SELECT h.id, h.line_id, COALESCE(l.line_name, h.line_name_snapshot) AS line_name, h.tgl_input, h.jenis_pm, h.keterangan, h.pic_name, h.on_time, h.alasan_telat,
+  SELECT h.id, h.line_id, COALESCE(l.line_name, h.line_name_snapshot) AS line_name, h.tgl_input, h.jenis_pm, h.keterangan, h.pic_name, h.on_time, h.alasan_telat, h.action_pencegahan,
          h.user_id, u.full_name AS user_full_name, h.created_at
   FROM pm_monthly_history h
   LEFT JOIN lines l ON l.id = h.line_id
@@ -64,9 +64,9 @@ async function findAllForExport({ lineId, jenis, dateFrom, dateTo, maxRows } = {
 
 async function create(data, runner = db) {
   const result = await runner.query(
-    `INSERT INTO pm_monthly_history (line_id, tgl_input, jenis_pm, keterangan, pic_name, user_id, on_time, alasan_telat, telat_hari)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-     RETURNING id, line_id, tgl_input, jenis_pm, keterangan, pic_name, user_id, on_time, alasan_telat, telat_hari, created_at`,
+    `INSERT INTO pm_monthly_history (line_id, tgl_input, jenis_pm, keterangan, pic_name, user_id, on_time, alasan_telat, telat_hari, action_pencegahan)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+     RETURNING id, line_id, tgl_input, jenis_pm, keterangan, pic_name, user_id, on_time, alasan_telat, telat_hari, action_pencegahan, created_at`,
     [
       data.line_id,
       data.tgl_input,
@@ -77,6 +77,7 @@ async function create(data, runner = db) {
       data.on_time,
       data.alasan_telat ?? null,
       data.telat_hari ?? null,
+      data.action_pencegahan ?? null,
     ]
   );
   return result.rows[0];
@@ -88,14 +89,14 @@ async function findById(id, runner = db) {
   return result.rows[0] || null;
 }
 
-// Edit terbatas: hanya keterangan, pic_name, alasan_telat (kolom lain sengaja tidak tersentuh).
-async function updateEditable(id, { keterangan, pic_name, alasan_telat }, runner = db) {
+// Edit terbatas: hanya keterangan, pic_name, alasan_telat, action_pencegahan (kolom lain sengaja tidak tersentuh).
+async function updateEditable(id, { keterangan, pic_name, alasan_telat, action_pencegahan }, runner = db) {
   const result = await runner.query(
     `UPDATE pm_monthly_history
-     SET keterangan = $2, pic_name = $3, alasan_telat = $4
+     SET keterangan = $2, pic_name = $3, alasan_telat = $4, action_pencegahan = $5
      WHERE id = $1 AND deleted_at IS NULL
      RETURNING id`,
-    [id, keterangan, pic_name, alasan_telat]
+    [id, keterangan, pic_name, alasan_telat, action_pencegahan ?? null]
   );
   return result.rowCount > 0;
 }
@@ -177,7 +178,7 @@ async function findLateEvents({ lineId, dateFrom, dateTo }, runner = db) {
     dateToSql = ` AND h.tgl_input <= $${params.length}`;
   }
   const result = await runner.query(
-    `SELECT h.id, h.tgl_input, h.jenis_pm, h.pic_name, h.keterangan, h.alasan_telat, h.telat_hari, h.created_at
+    `SELECT h.id, h.tgl_input, h.jenis_pm, h.pic_name, h.keterangan, h.alasan_telat, h.action_pencegahan, h.telat_hari, h.created_at
      FROM pm_monthly_history h
      WHERE h.line_id = $1 AND h.on_time = FALSE AND h.deleted_at IS NULL AND h.tgl_input >= $2${dateToSql}
      ORDER BY h.tgl_input DESC, h.id DESC`,

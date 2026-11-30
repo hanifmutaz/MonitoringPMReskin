@@ -45,6 +45,7 @@ const emptyForm = {
   pic_name: '',
   remark: '',
   alasan_telat: '',
+  action_pencegahan: '',
 };
 
 // presetPart datang dari baris Monitoring yang diklik (part_id, line_id belum
@@ -122,7 +123,7 @@ function PmPartHistoryForm({ onSuccess, onCancel, presetPart, standalone = false
   const targetShot = Number(selectedPart?.target_shot);
   const counterNum = Number(form.counter_saat_diganti);
   const maybeLate = Number.isFinite(targetShot) && targetShot > 0 && form.counter_saat_diganti !== '' && counterNum > targetShot;
-  const serverWantsAlasan = Boolean(errors.alasan_telat);
+  const serverWantsAlasan = Boolean(errors.alasan_telat) || Boolean(errors.action_pencegahan);
   const showAlasanTelat = maybeLate || serverWantsAlasan;
 
   function update(field, value) {
@@ -190,6 +191,7 @@ function PmPartHistoryForm({ onSuccess, onCancel, presetPart, standalone = false
         pic_name: form.pic_name,
         remark: form.remark.trim(),
         ...(showAlasanTelat && form.alasan_telat ? { alasan_telat: form.alasan_telat } : {}),
+        ...(showAlasanTelat && form.action_pencegahan ? { action_pencegahan: form.action_pencegahan } : {}),
       });
       setForm(buildInitialForm(presetPart));
       setScannedPart(null);
@@ -362,7 +364,7 @@ function PmPartHistoryForm({ onSuccess, onCancel, presetPart, standalone = false
                   jadi penggantian ini dinilai <strong>terlambat</strong>.{' '}
                 </>
               ) : null}
-              Tulis alasan keterlambatannya (wajib kalau penggantian dinilai terlambat).
+              Tulis alasan keterlambatan dan action supaya tidak terulang (wajib kalau penggantian dinilai terlambat).
             </div>
             <Label className="mb-2.5">Alasan Keterlambatan</Label>
             <Textarea
@@ -375,6 +377,18 @@ function PmPartHistoryForm({ onSuccess, onCancel, presetPart, standalone = false
               aria-label="Alasan keterlambatan penggantian part"
             />
             {errors.alasan_telat && <p className="mt-1 text-[11px] text-[var(--danger)]">{errors.alasan_telat}</p>}
+
+            <Label className="mb-2.5 mt-4">Action Pencegahan (agar tidak terulang)</Label>
+            <Textarea
+              className="min-h-[60px]"
+              value={form.action_pencegahan}
+              onChange={(e) => update('action_pencegahan', e.target.value)}
+              placeholder="Contoh: Tambah buffer stok spare part / order saat counter 80% target shot"
+              maxLength={500}
+              required={serverWantsAlasan}
+              aria-label="Action pencegahan agar keterlambatan penggantian part tidak terulang"
+            />
+            {errors.action_pencegahan && <p className="mt-1 text-[11px] text-[var(--danger)]">{errors.action_pencegahan}</p>}
           </div>
         )}
 

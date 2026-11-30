@@ -5,7 +5,7 @@ const LIST_SELECT = `
   SELECT
     h.id, h.part_id, p.line_id, l.line_name, p.jig_name, p.drawing_no, p.part_name,
     h.tgl_ganti, h.shift, h.counter_saat_diganti, h.jenis_penggantian, h.remark, h.pic_name,
-    h.on_time, h.alasan_telat, h.user_id, u.full_name AS user_full_name, h.created_at
+    h.on_time, h.alasan_telat, h.action_pencegahan, h.user_id, u.full_name AS user_full_name, h.created_at
   FROM pm_part_history h
   JOIN parts p ON p.id = h.part_id
   JOIN lines l ON l.id = p.line_id
@@ -71,7 +71,7 @@ async function findAllForExport({ lineId, partId, jenis, dateFrom, dateTo, maxRo
     `SELECT h.id, l.line_name, p.jig_name, p.drawing_no, p.part_name,
             h.tgl_ganti, h.shift, h.counter_saat_diganti,
             h.jenis_penggantian, COALESCE(j.label, h.jenis_penggantian) AS jenis_label,
-            h.pic_name, h.on_time, h.alasan_telat, h.remark, u.full_name AS user_full_name, h.created_at
+            h.pic_name, h.on_time, h.alasan_telat, h.action_pencegahan, h.remark, u.full_name AS user_full_name, h.created_at
      FROM pm_part_history h
      JOIN parts p ON p.id = h.part_id
      JOIN lines l ON l.id = p.line_id
@@ -114,9 +114,9 @@ async function findPartForHistory(partId, runner = db) {
 
 async function create(data, runner = db) {
   const result = await runner.query(
-    `INSERT INTO pm_part_history (part_id, tgl_ganti, shift, counter_saat_diganti, jenis_penggantian, remark, pic_name, user_id, on_time, alasan_telat)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-     RETURNING id, part_id, tgl_ganti, shift, counter_saat_diganti, jenis_penggantian, remark, pic_name, user_id, on_time, alasan_telat, created_at`,
+    `INSERT INTO pm_part_history (part_id, tgl_ganti, shift, counter_saat_diganti, jenis_penggantian, remark, pic_name, user_id, on_time, alasan_telat, action_pencegahan)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+     RETURNING id, part_id, tgl_ganti, shift, counter_saat_diganti, jenis_penggantian, remark, pic_name, user_id, on_time, alasan_telat, action_pencegahan, created_at`,
     [
       data.part_id,
       data.tgl_ganti,
@@ -128,6 +128,7 @@ async function create(data, runner = db) {
       data.user_id,
       data.on_time,
       data.alasan_telat ?? null,
+      data.action_pencegahan ?? null,
     ]
   );
   return result.rows[0];
@@ -139,14 +140,14 @@ async function findById(id, runner = db) {
   return result.rows[0] || null;
 }
 
-// Edit terbatas: hanya remark, pic_name, alasan_telat (kolom lain sengaja tidak tersentuh).
-async function updateEditable(id, { remark, pic_name, alasan_telat }, runner = db) {
+// Edit terbatas: hanya remark, pic_name, alasan_telat, action_pencegahan (kolom lain sengaja tidak tersentuh).
+async function updateEditable(id, { remark, pic_name, alasan_telat, action_pencegahan }, runner = db) {
   const result = await runner.query(
     `UPDATE pm_part_history
-     SET remark = $2, pic_name = $3, alasan_telat = $4
+     SET remark = $2, pic_name = $3, alasan_telat = $4, action_pencegahan = $5
      WHERE id = $1 AND deleted_at IS NULL
      RETURNING id`,
-    [id, remark, pic_name, alasan_telat]
+    [id, remark, pic_name, alasan_telat, action_pencegahan ?? null]
   );
   return result.rowCount > 0;
 }
@@ -161,7 +162,7 @@ async function findLateEventsByLine({ lineId, dateFrom, dateTo }, runner = db) {
     dateToSql = ` AND h.tgl_ganti <= $${params.length}`;
   }
   const result = await runner.query(
-    `SELECT h.id, h.tgl_ganti, h.counter_saat_diganti, h.pic_name, h.remark, h.alasan_telat,
+    `SELECT h.id, h.tgl_ganti, h.counter_saat_diganti, h.pic_name, h.remark, h.alasan_telat, h.action_pencegahan,
             p.part_name, p.drawing_no, p.target_shot
      FROM pm_part_history h
      JOIN parts p ON p.id = h.part_id

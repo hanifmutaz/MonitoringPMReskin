@@ -1,6 +1,6 @@
 // src/validators/pmLineHistoryValidator.js
 const dateUtils = require('../utils/dateUtils');
-const { validateAlasanTelatShape } = require('../utils/alasanTelat');
+const { validateAlasanTelatShape, validateActionPencegahanShape } = require('../utils/alasanTelat');
 const { validateRemark } = require('../utils/historyRemark');
 
 const JENIS_ENUM = ['MONTHLY', 'WEEKLY'];
@@ -37,11 +37,13 @@ function validateCreatePmLineHistory(body) {
   // Wajib-tidaknya ditentukan service (hanya kalau PM terbukti telat); di sini cuma cek bentuk.
   const alasanErr = validateAlasanTelatShape(body && body.alasan_telat);
   if (alasanErr) errors.alasan_telat = alasanErr;
+  const actionErr = validateActionPencegahanShape(body && body.action_pencegahan);
+  if (actionErr) errors.action_pencegahan = actionErr;
 
   return { valid: Object.keys(errors).length === 0, errors };
 }
 
-// Edit history PM Line: HANYA Keterangan, PIC, dan Alasan Telat. Tanggal, jenis PM dan ketepatan
+// Edit history PM Line: HANYA Keterangan, PIC, Alasan Telat, dan Action Pencegahan. Tanggal, jenis PM dan ketepatan
 // sengaja TIDAK bisa diedit (menentukan baseline & KPI; koreksi tanggal tetap lewat edit Admin
 // di halaman Monitoring). Keterangan tetap wajib supaya baris lama yang kosong bisa dilengkapi.
 function validateUpdatePmLineHistory(body) {
@@ -57,6 +59,8 @@ function validateUpdatePmLineHistory(body) {
 
   const alasanErr = validateAlasanTelatShape(body && body.alasan_telat);
   if (alasanErr) errors.alasan_telat = alasanErr;
+  const actionErr = validateActionPencegahanShape(body && body.action_pencegahan);
+  if (actionErr) errors.action_pencegahan = actionErr;
 
   return { valid: Object.keys(errors).length === 0, errors };
 }

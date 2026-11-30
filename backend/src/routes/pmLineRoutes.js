@@ -10,6 +10,8 @@ const router = express.Router();
 router.use(requireAuth);
 
 router.get('/', requirePermission('pm_line.view'), pmLineController.status);
+// Jadwal PM Monthly/Weekly 1 bulan (30 hari) ke depan.
+router.get('/schedule', requirePermission('pm_line.view'), pmLineController.schedule);
 
 // Koreksi Tgl PM Terakhir - permission 'pm_line.edit_date' sengaja TIDAK ada di
 // katalog Role Management, jadi efektifnya cuma Admin (wildcard '*').

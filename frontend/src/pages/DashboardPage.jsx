@@ -2,7 +2,7 @@
 //
 // Dashboard Management (redesign 7 Nov 2026). Isinya sengaja dibatasi untuk kebutuhan management:
 //   KPI (snapshot): Total Parts, Active Lines, Part Butuh Perhatian, Line Kritis
-//   Ketepatan PM (ikut PERIODE GLOBAL, bisa backdate): kartu bulan, kartu tahun, chart per bulan,
+//   Ketepatan PM (ikut PERIODE GLOBAL, bisa backdate): bar chart bulan & tahun (total vs tepat waktu), chart per bulan,
 //     tren 6 bulan, dan daftar Line < 100% (bulan & tahun)
 //   Snapshot: Ringkasan Status Line, Critical Alerts, Line Tidak Running
 // Jadwal PM 7 hari ke depan & Line Terlambat sengaja tidak di sini (ada di Mode TV).
@@ -10,7 +10,7 @@
 // Tampilan site lain (multi-site) hanya punya snapshot: pemilih periode, chart 12 bulan, dan detail telat
 // tidak tersedia di sana (lihat viewFromRemote).
 import { useState } from 'react';
-import { Package, Factory, AlertTriangle, ShieldAlert, Target, Info } from 'lucide-react';
+import { Package, Factory, AlertTriangle, ShieldAlert, Info } from 'lucide-react';
 import { usePageHeader } from '../contexts/PageHeaderContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useDashboardSummary } from '../hooks/useDashboardSummary';
@@ -22,13 +22,14 @@ import IdleLinesPanel from '../components/IdleLinesPanel';
 import SiteSwitcher from '../components/SiteSwitcher';
 import KetepatanPeriodPicker from '../components/KetepatanPeriodPicker';
 import KetepatanYearChart from '../components/KetepatanYearChart';
+import KetepatanBarChart from '../components/KetepatanBarChart';
 import KetepatanLateDetailModal from '../components/KetepatanLateDetailModal';
 import { KetepatanTrendPanel, KetepatanBelowTargetPanel } from '../components/KetepatanPanels';
 import { Card, CardHeader, CardTitle } from '../components/ui/card';
 import { Skeleton } from '../components/ui/skeleton';
 import { EmptyState } from '../components/ui/empty-state';
 import { Button } from '../components/ui/button';
-import { formatPct, pctTone, pctCaption, monthLabel, viewFromLocal, viewFromRemote } from '../utils/ketepatanDashboard';
+import { monthLabel, viewFromLocal, viewFromRemote } from '../utils/ketepatanDashboard';
 
 const HEALTH_STAT_CLASS = {
   ok: { bg: 'bg-ok-dim', text: 'text-ok', border: 'border-ok/20' },
@@ -54,19 +55,6 @@ function KpiCardSkeleton() {
       <Skeleton className="mb-1 h-7 w-16" />
       <Skeleton className="h-3 w-24" />
     </div>
-  );
-}
-
-// Kartu ketepatan 1 jenis PM. cell = { percentage, total }; beforeStart = periode di luar batas awal hitung.
-function KetepatanKpi({ label, cell, caption, beforeStart }) {
-  return (
-    <KpiCard
-      icon={<Target size={18} />}
-      label={label}
-      value={beforeStart ? '—' : formatPct(cell.percentage)}
-      caption={pctCaption(cell, caption, { beforeStart })}
-      status={beforeStart ? 'muted' : pctTone(cell.percentage)}
-    />
   );
 }
 
@@ -221,25 +209,33 @@ function DashboardPage() {
         </div>
       )}
 
-      {view?.bulan && (
-        <Card className={dim}>
-          <CardHeader><CardTitle>Ketepatan PM ({titles.bulanCard})</CardTitle></CardHeader>
-          <div className="grid grid-cols-1 gap-4 gap-y-6 sm:grid-cols-2">
-            <KetepatanKpi label="Ketepatan PM Monthly" cell={view.bulan.monthly} caption={CAPTION.monthly} beforeStart={view.bulan.beforeStart} />
-            <KetepatanKpi label="Ketepatan PM Weekly" cell={view.bulan.weekly} caption={CAPTION.weekly} beforeStart={view.bulan.beforeStart} />
-          </div>
-        </Card>
-      )}
-
+      {/* Ketepatan bulan & tahun sebagai grouped bar chart (Total event vs Tepat waktu) */}
       {view && (
-        <Card className={dim}>
-          <CardHeader><CardTitle>Ketepatan PM ({titles.tahunCard})</CardTitle></CardHeader>
-          <div className="grid grid-cols-1 gap-4 gap-y-6 sm:grid-cols-3">
-            <KetepatanKpi label="Ketepatan PM Part" cell={view.tahun.part} caption={CAPTION.part} beforeStart={view.tahun.beforeStart} />
-            <KetepatanKpi label="Ketepatan PM Monthly" cell={view.tahun.monthly} caption={CAPTION.monthly} beforeStart={view.tahun.beforeStart} />
-            <KetepatanKpi label="Ketepatan PM Weekly" cell={view.tahun.weekly} caption={CAPTION.weekly} beforeStart={view.tahun.beforeStart} />
-          </div>
-        </Card>
+        <div className={`grid grid-cols-1 gap-5 ${view.bulan ? 'xl:grid-cols-2' : ''} ${dim}`}>
+          {view.bulan && (
+            <Card className="h-full">
+              <KetepatanBarChart
+                title={`Ketepatan PM (${titles.bulanCard})`}
+                beforeStart={view.bulan.beforeStart}
+                rows={[
+                  { key: 'monthly', label: 'PM Monthly', caption: CAPTION.monthly, cell: view.bulan.monthly },
+                  { key: 'weekly', label: 'PM Weekly', caption: CAPTION.weekly, cell: view.bulan.weekly },
+                ]}
+              />
+            </Card>
+          )}
+          <Card className="h-full">
+            <KetepatanBarChart
+              title={`Ketepatan PM (${titles.tahunCard})`}
+              beforeStart={view.tahun.beforeStart}
+              rows={[
+                { key: 'part', label: 'PM Part', caption: CAPTION.part, cell: view.tahun.part },
+                { key: 'monthly', label: 'PM Monthly', caption: CAPTION.monthly, cell: view.tahun.monthly },
+                { key: 'weekly', label: 'PM Weekly', caption: CAPTION.weekly, cell: view.tahun.weekly },
+              ]}
+            />
+          </Card>
+        </div>
       )}
 
       {/* Chart per bulan + tren 6 bulan: berdampingan di layar lebar */}

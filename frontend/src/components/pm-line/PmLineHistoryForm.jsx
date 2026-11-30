@@ -37,6 +37,7 @@ const emptyForm = {
   pic_name: '',
   keterangan: '',
   alasan_telat: '',
+  action_pencegahan: '',
 };
 
 // presetLine datang dari baris Monitoring yang diklik ("Input Monthly" /
@@ -90,7 +91,7 @@ function PmLineHistoryForm({ onSuccess, onCancel, presetLine, presetJenisPm, sta
   const sisaKey = form.jenis_pm === 'WEEKLY' ? 'sisa_hari_weekly' : 'sisa_hari_monthly';
   const isLate = Boolean(selectedStatus) && selectedStatus[statusKey] === 'OVERDUE' && !isFirstPm;
   const lateDays = isLate && typeof selectedStatus[sisaKey] === 'number' ? Math.abs(selectedStatus[sisaKey]) : null;
-  const showAlasanTelat = isLate || Boolean(errors.alasan_telat);
+  const showAlasanTelat = isLate || Boolean(errors.alasan_telat) || Boolean(errors.action_pencegahan);
 
   function update(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -113,7 +114,7 @@ function PmLineHistoryForm({ onSuccess, onCancel, presetLine, presetJenisPm, sta
         ...(isFirstPm ? { tgl_input: form.tgl_input } : {}),
         pic_name: form.pic_name,
         keterangan: form.keterangan.trim(),
-        ...(showAlasanTelat ? { alasan_telat: form.alasan_telat } : {}),
+        ...(showAlasanTelat ? { alasan_telat: form.alasan_telat, action_pencegahan: form.action_pencegahan } : {}),
       });
       setForm(buildInitialForm(presetLine, presetJenisPm));
       onSuccess?.();
@@ -192,7 +193,7 @@ function PmLineHistoryForm({ onSuccess, onCancel, presetLine, presetJenisPm, sta
             <div className="mb-2 rounded-lg border border-danger/30 bg-[var(--danger-dim)] px-3 py-2 text-xs text-[var(--danger)]">
               PM {form.jenis_pm === 'WEEKLY' ? 'Weekly' : 'Monthly'} Line ini sudah{' '}
               <strong>terlambat{lateDays ? ` ${lateDays.toLocaleString('id-ID')} hari` : ''}</strong>. Tulis alasan
-              keterlambatannya.
+              keterlambatannya dan action supaya tidak terulang.
             </div>
             <Label className="mb-2.5">Alasan Keterlambatan</Label>
             <Textarea
@@ -206,6 +207,19 @@ function PmLineHistoryForm({ onSuccess, onCancel, presetLine, presetJenisPm, sta
               aria-label="Alasan keterlambatan PM"
             />
             {errors.alasan_telat && <p className="mt-1 text-[11px] text-[var(--danger)]">{errors.alasan_telat}</p>}
+
+            <Label className="mb-2.5 mt-4">Action Pencegahan (agar tidak terulang)</Label>
+            <Textarea
+              className="min-h-[60px]"
+              value={form.action_pencegahan}
+              onChange={(e) => update('action_pencegahan', e.target.value)}
+              placeholder="Contoh: Jadwalkan PM saat ganti model / minta slot stop line ke PPIC H-2"
+              minLength={5}
+              maxLength={500}
+              required
+              aria-label="Action pencegahan agar keterlambatan PM tidak terulang"
+            />
+            {errors.action_pencegahan && <p className="mt-1 text-[11px] text-[var(--danger)]">{errors.action_pencegahan}</p>}
           </div>
         )}
 

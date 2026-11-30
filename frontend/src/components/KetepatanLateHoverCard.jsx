@@ -30,6 +30,9 @@ function KetepatanLateHoverCard({ lineId, lineName }) {
           </div>
           <div className="text-xs text-muted-foreground">{formatDate(e.tanggal)} · PIC {e.pic_name || '-'}</div>
           <div className="mt-0.5 line-clamp-2 text-xs">{alasanLabel(e.alasan_telat)}</div>
+          {e.action_pencegahan && (
+            <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">Action: {e.action_pencegahan}</div>
+          )}
         </div>
       ))}
 

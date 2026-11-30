@@ -27,4 +27,21 @@ const updateLastDate = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, message: 'Success', data });
 });
 
-module.exports = { status, updateLastDate };
+// GET /pm-line/schedule?days=30&jenis=MONTHLY|WEEKLY
+const schedule = asyncHandler(async (req, res) => {
+  const days = req.query.days === undefined ? 30 : Number(req.query.days);
+  if (!Number.isInteger(days) || days < 1 || days > 62) {
+    throw AppError.badRequest('Validasi gagal', { days: 'days harus bilangan bulat 1-62' });
+  }
+  let jenis;
+  if (req.query.jenis) {
+    if (!['MONTHLY', 'WEEKLY'].includes(req.query.jenis)) {
+      throw AppError.badRequest('Validasi gagal', { jenis: 'jenis harus MONTHLY atau WEEKLY' });
+    }
+    jenis = [req.query.jenis];
+  }
+  const data = await pmLineService.getPmSchedule({ days, jenis });
+  res.status(200).json({ success: true, message: 'Success', data });
+});
+
+module.exports = { status, updateLastDate, schedule };

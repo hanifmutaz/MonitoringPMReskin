@@ -37,6 +37,7 @@ const settingsService = require('./settingsService');
 const pmLineHistoryService = require('./pmLineHistoryService');
 const dateUtils = require('../utils/dateUtils');
 const AppError = require('../utils/AppError');
+const { buildPmSchedule } = require('../utils/pmSchedule');
 const db = require('../config/db');
 const { recordAudit } = require('../utils/auditLog');
 const pmMonthlyAccrualService = require('./pmMonthlyAccrualService');
@@ -270,4 +271,27 @@ async function updateLastPmDate({ lineId, jenisPm, tgl, alasan, userId }) {
   return { ...computeLineStatus(rows[0] || helperAfter, thresholds), poin_recomputed: recomputed };
 }
 
-module.exports = { getPmLineStatus, computeLineStatus, getThresholds, statusFromRemainingDays, updateLastPmDate };
+/**
+ * Jadwal PM Monthly/Weekly N hari ke depan (default 30). Lihat utils/pmSchedule.js untuk aturan
+ * proyeksi. Line tidak running tidak diproyeksikan (dikembalikan di idle_lines).
+ */
+async function getPmSchedule({ days = 30, jenis } = {}) {
+  // require di dalam fungsi: lineIdleService tidak bergantung ke modul ini, tapi dijaga supaya
+  // urutan load modul tidak pernah jadi circular.
+  const lineIdleService = require('./lineIdleService');
+  const [thresholds, statuses, idleLineNames] = await Promise.all([
+    getThresholds(),
+    getPmLineStatus({}),
+    lineIdleService.getIdleLineNameSet(),
+  ]);
+  return buildPmSchedule(statuses, {
+    todayStr: dateUtils.todayString(),
+    days,
+    monthlyCap: thresholds.monthlyCap,
+    weeklyCap: thresholds.weeklyTotalDays,
+    idleLineNames,
+    jenis,
+  });
+}
+
+module.exports = { getPmLineStatus, computeLineStatus, getThresholds, statusFromRemainingDays, updateLastPmDate, getPmSchedule };

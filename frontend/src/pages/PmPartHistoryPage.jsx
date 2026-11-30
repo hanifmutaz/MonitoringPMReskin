@@ -73,7 +73,7 @@ function PmPartHistoryPage() {
   const selection = useRowSelection(pageIds);
   // Hapus massal = Recycle Bin engine, Admin-only di backend.
   const { isAdmin: canBulkDelete, hasPermission } = useAuth();
-  // Edit Remark/PIC/Alasan Telat: permission sama dengan input penggantian (pm_part.submit).
+  // Edit Remark/PIC/Alasan Telat/Action Pencegahan: permission sama dengan input penggantian (pm_part.submit).
   const canEdit = hasPermission('pm_part.submit');
   const updateMutation = useUpdatePmPartHistory();
   // 'pm-part-history' - entity ini yang PALING KRITIS di antara 3 tabel
@@ -227,7 +227,7 @@ function PmPartHistoryPage() {
                           />
                         </th>
                       )}
-                      {['Tanggal', 'Line / Part', 'Shift', 'Counter', 'Jenis', 'PIC', 'Ketepatan', 'Alasan Telat', 'Remark', 'Oleh', ...(canEdit ? ['Aksi'] : [])].map(
+                      {['Tanggal', 'Line / Part', 'Shift', 'Counter', 'Jenis', 'PIC', 'Ketepatan', 'Alasan Telat', 'Action Pencegahan', 'Remark', 'Oleh', ...(canEdit ? ['Aksi'] : [])].map(
                         (h) => (
                           <th
                             key={h}
@@ -271,6 +271,10 @@ function PmPartHistoryPage() {
                           <OnTimeBadge onTime={item.on_time} />
                         </td>
                         <td className="max-w-[200px] px-2.5 py-2.5 text-xs text-[var(--text-dim)]">{item.alasan_telat || '-'}</td>
+                        <td className="max-w-[200px] px-2.5 py-2.5 text-xs text-[var(--text-dim)]">
+                          {item.action_pencegahan ||
+                            (item.on_time === false ? <span className="font-semibold text-warn">Belum diisi</span> : '-')}
+                        </td>
                         <td className="max-w-[200px] px-2.5 py-2.5 text-xs text-[var(--text-dim)]">
                           {item.remark || <span className="font-semibold text-warn">Belum diisi</span>}
                         </td>

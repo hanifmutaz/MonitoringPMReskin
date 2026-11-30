@@ -16,7 +16,7 @@ const settingsService = require('./settingsService');
 const { clampFrom } = require('../utils/ketepatanStart');
 const AppError = require('../utils/AppError');
 const jenisQueries = require('../sql/jenisPenggantianQueries');
-const { resolveAlasanTelat, resolveAlasanTelatOnEdit } = require('../utils/alasanTelat');
+const { resolveLateFields, resolveLateFieldsOnEdit } = require('../utils/alasanTelat');
 
 async function listHistory({ lineId, partId, jenis, dateFrom, dateTo, page, limit }) {
   const pageNum = Number(page) > 0 ? Number(page) : 1;
@@ -87,11 +87,11 @@ async function createHistory(data, userId) {
     }
 
     const onTime = determineOnTime(jenis.counts_in_ketepatan, data.counter_saat_diganti, part.target_shot);
-    // Part yang diganti melewati target shot (telat) WAJIB disertai alasan; throw
+    // Part yang diganti melewati target shot (telat) WAJIB disertai alasan + action pencegahan; throw
     // sebelum insert -> transaksi di-rollback.
-    const alasanTelat = resolveAlasanTelat(onTime, data.alasan_telat);
+    const lateFields = resolveLateFields(onTime, data);
     const created = await pmPartHistoryQueries.create(
-      { ...data, user_id: userId, on_time: onTime, alasan_telat: alasanTelat },
+      { ...data, user_id: userId, on_time: onTime, ...lateFields },
       client
     );
 
@@ -134,7 +134,7 @@ async function updateHistory(id, data, userId) {
     const next = {
       remark: data.remark.trim(),
       pic_name: data.pic_name !== undefined ? data.pic_name.trim() : before.pic_name,
-      alasan_telat: resolveAlasanTelatOnEdit(before.on_time, before.alasan_telat, data.alasan_telat),
+      ...resolveLateFieldsOnEdit(before.on_time, before, data),
     };
     await pmPartHistoryQueries.updateEditable(id, next, client);
     const after = await pmPartHistoryQueries.findById(id, client);
@@ -144,10 +144,15 @@ async function updateHistory(id, data, userId) {
         tableName: 'pm_part_history',
         recordId: id,
         action: 'UPDATE',
-        oldValue: { remark: before.remark, pic_name: before.pic_name, alasan_telat: before.alasan_telat },
+        oldValue: {
+          remark: before.remark,
+          pic_name: before.pic_name,
+          alasan_telat: before.alasan_telat,
+          action_pencegahan: before.action_pencegahan,
+        },
         newValue: next,
         userId,
-        actionDetail: 'Edit remark/PIC/alasan telat history PM Part',
+        actionDetail: 'Edit remark/PIC/alasan telat/action pencegahan history PM Part',
       },
       client
     );

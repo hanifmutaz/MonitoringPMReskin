@@ -54,6 +54,8 @@ function Breakdown({ item }) {
 
 function EventCard({ e, canEdit, onEdit }) {
   const hasReason = typeof e.alasan_telat === 'string' && e.alasan_telat.trim() !== '';
+  const hasAction = typeof e.action_pencegahan === 'string' && e.action_pencegahan.trim() !== '';
+  const complete = hasReason && hasAction;
   return (
     <li className="rounded-xl border border-border bg-[var(--panel-2)] px-4 py-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -70,11 +72,15 @@ function EventCard({ e, canEdit, onEdit }) {
         <span className="text-[var(--text-faint)]">Alasan telat: </span>
         <span className={hasReason ? 'text-foreground' : 'text-[var(--text-faint)]'}>{alasanLabel(e.alasan_telat)}</span>
       </div>
+      <div className="mt-1 text-base">
+        <span className="text-[var(--text-faint)]">Action pencegahan: </span>
+        <span className={hasAction ? 'text-foreground' : 'text-[var(--text-faint)]'}>{hasAction ? e.action_pencegahan : 'Belum diisi'}</span>
+      </div>
       {e.catatan && <div className="mt-1 text-sm text-muted-foreground">Catatan: {e.catatan}</div>}
       {canEdit && (
         <div className="mt-2.5">
-          <Button type="button" size="sm" variant={hasReason ? 'outline' : 'default'} onClick={() => onEdit(e)}>
-            <Pencil size={14} /> {hasReason ? 'Ubah alasan / catatan' : 'Tambah alasan & catatan'}
+          <Button type="button" size="sm" variant={complete ? 'outline' : 'default'} onClick={() => onEdit(e)}>
+            <Pencil size={14} /> {complete ? 'Ubah alasan / action / catatan' : 'Lengkapi alasan & action'}
           </Button>
         </div>
       )}
@@ -87,7 +93,7 @@ function toEditTarget(e) {
   const isPart = e.source === 'PM_PART';
   return {
     isPart,
-    title: 'Alasan & Catatan PM Telat',
+    title: 'Alasan, Action & Catatan PM Telat',
     subtitle: `${e.label} · PM dikerjakan ${formatDate(e.tanggal)}`,
     remarkField: isPart ? 'remark' : 'keterangan',
     remarkLabel: isPart ? 'Remark' : 'Keterangan',
@@ -96,6 +102,7 @@ function toEditTarget(e) {
       on_time: false,
       pic_name: e.pic_name,
       alasan_telat: e.alasan_telat,
+      action_pencegahan: e.action_pencegahan,
       [isPart ? 'remark' : 'keterangan']: e.catatan,
     },
   };
