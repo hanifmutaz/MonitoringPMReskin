@@ -24,6 +24,7 @@ import KetepatanPeriodPicker from '../components/KetepatanPeriodPicker';
 import KetepatanYearChart from '../components/KetepatanYearChart';
 import KetepatanYearBarChart from '../components/KetepatanYearBarChart';
 import KetepatanBarChart from '../components/KetepatanBarChart';
+import KetepatanWeeklyPanel from '../components/KetepatanWeeklyPanel';
 import KetepatanLateDetailModal from '../components/KetepatanLateDetailModal';
 import { KetepatanTrendPanel, KetepatanBelowTargetPanel } from '../components/KetepatanPanels';
 import { Card, CardHeader, CardTitle } from '../components/ui/card';
@@ -31,7 +32,7 @@ import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Skeleton } from '../components/ui/skeleton';
 import { EmptyState } from '../components/ui/empty-state';
 import { Button } from '../components/ui/button';
-import { monthLabel, weekRangeLabel, viewFromLocal, viewFromRemote } from '../utils/ketepatanDashboard';
+import { monthLabel, viewFromLocal, viewFromRemote } from '../utils/ketepatanDashboard';
 
 const HEALTH_STAT_CLASS = {
   ok: { bg: 'bg-ok-dim', text: 'text-ok', border: 'border-ok/20' },
@@ -259,21 +260,10 @@ function DashboardPage() {
         </Card>
       )}
 
-      {/* Breakdown PM Weekly per minggu di bulan terpilih + tren 6 bulan */}
+      {/* Breakdown PM Weekly per minggu (filter bulan sendiri di dalam card) + tren 6 bulan */}
       {view && (
-        <div className={`grid grid-cols-1 gap-5 ${view.byWeek ? 'xl:grid-cols-2' : ''} ${dim}`}>
-          {view.byWeek && (
-            <Card className="h-full">
-              <KetepatanBarChart
-                title={`Ketepatan PM Weekly per Minggu (${monthLabel(view.month)})`}
-                beforeStart={view.bulan.beforeStart}
-                barWidth={24}
-                rows={view.byWeek
-                  .filter((w) => !w.future)
-                  .map((w) => ({ key: `w${w.index}`, label: `Minggu ${w.index}`, caption: weekRangeLabel(w.from, w.to), cell: w.weekly }))}
-              />
-            </Card>
-          )}
+        <div className={`grid grid-cols-1 gap-5 ${!isRemoteView ? 'xl:grid-cols-2' : ''} ${dim}`}>
+          {!isRemoteView && view.currentMonth && <KetepatanWeeklyPanel currentMonth={view.currentMonth} />}
           <KetepatanTrendPanel data={view.trend} currentMonth={view.currentMonth} selectedMonth={view.month} />
         </div>
       )}

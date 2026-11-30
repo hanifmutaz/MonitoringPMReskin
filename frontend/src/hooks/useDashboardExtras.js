@@ -8,6 +8,7 @@ import {
   fetchKetepatanAttention,
   fetchKetepatanBelowTarget,
   fetchKetepatanDashboard,
+  fetchKetepatanWeekly,
   fetchLateLines,
   fetchLateLineEvidence,
   fetchIdleLines,
@@ -52,6 +53,17 @@ export function useDashboardKetepatan(month) {
   return useQuery({
     queryKey: ['dashboard', 'ketepatan', month ?? 'current'],
     queryFn: () => fetchKetepatanDashboard(month),
+    placeholderData: keepPreviousData,
+    ...(month ? {} : DASHBOARD_REFRESH),
+  });
+}
+
+// Breakdown PM Weekly per minggu untuk 1 bulan (filter bulan kartunya sendiri). Aturan refresh sama dengan
+// useDashboardKetepatan: bulan berjalan auto-refresh, bulan lampau datanya tetap.
+export function useDashboardKetepatanWeekly(month) {
+  return useQuery({
+    queryKey: ['dashboard', 'ketepatan-weekly', month ?? 'current'],
+    queryFn: () => fetchKetepatanWeekly(month),
     placeholderData: keepPreviousData,
     ...(month ? {} : DASHBOARD_REFRESH),
   });

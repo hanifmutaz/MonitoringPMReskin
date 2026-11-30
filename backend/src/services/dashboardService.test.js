@@ -553,15 +553,14 @@ describe('dashboardService', () => {
   });
 
   describe('getKetepatanDashboard (periode global, bisa backdate)', () => {
-    function stubPeriodData({ partMap = new Map(), lineMap = new Map(), startDate = '', weeklyDays = [] } = {}) {
+    function stubPeriodData({ partMap = new Map(), lineMap = new Map(), startDate = '' } = {}) {
       mock.timers.setTime(new Date('2026-11-07T01:00:00Z').getTime()); // 07 Nov 2026 08:00 WIB
       const partRange = mock.method(pmPartHistoryService, 'getKetepatanByMonthRange', async () => partMap);
       const lineRange = mock.method(pmLineHistoryService, 'getKetepatanByMonthRange', async () => lineMap);
       const partPerLine = mock.method(pmPartHistoryService, 'getKetepatanPerLine', async () => []);
       const linePerLine = mock.method(pmLineHistoryService, 'getKetepatanPerLine', async () => []);
       mock.method(settingsService, 'getSetting', async () => startDate);
-      const weeklyByDay = mock.method(pmLineHistoryService, 'getKetepatanWeeklyByDay', async () => weeklyDays);
-      return { partRange, lineRange, partPerLine, linePerLine, weeklyByDay };
+      return { partRange, lineRange, partPerLine, linePerLine };
     }
 
     test('tanpa month = bulan berjalan: 12 bulan Jan-Des, hanya bulan depan yang future, tren berakhir bulan ini', async () => {
@@ -628,45 +627,6 @@ describe('dashboardService', () => {
       assert.deepEqual(res.by_month[4].monthly, { total: 0, on_time_count: 0, percentage: null });
     });
 
-    test('by_week: PM Weekly dibucket per minggu Senin-Minggu (dipotong batas bulan), rentang query = bulan terpilih', async () => {
-      // 07 Nov 2026 (Sabtu). Minggu 1 = 1 Nov (Min), Minggu 2 = 2-8, Minggu 3 = 9-15, ...
-      const weeklyDays = [
-        { day: '2026-11-01', total: 2, on_time_count: 2 },
-        { day: '2026-11-03', total: 5, on_time_count: 4 },
-        { day: '2026-11-06', total: 5, on_time_count: 5 },
-        { day: '2026-11-10', total: 4, on_time_count: 4 }, // sesudah hari ini (07 Nov): tidak boleh dihitung
-      ];
-      const { weeklyByDay } = stubPeriodData({ weeklyDays });
-
-      const res = await dashboardService.getKetepatanDashboard();
-
-      assert.deepEqual(weeklyByDay.mock.calls[0].arguments[0], { from: '2026-11-01', to: '2026-11-30' });
-      assert.deepEqual(res.by_week.map((w) => [w.index, w.from, w.to]), [
-        [1, '2026-11-01', '2026-11-01'],
-        [2, '2026-11-02', '2026-11-08'],
-        [3, '2026-11-09', '2026-11-15'],
-        [4, '2026-11-16', '2026-11-22'],
-        [5, '2026-11-23', '2026-11-29'],
-        [6, '2026-11-30', '2026-11-30'],
-      ]);
-      assert.deepEqual(res.by_week[0].weekly, { total: 2, on_time_count: 2, percentage: 100 });
-      assert.deepEqual(res.by_week[1].weekly, { total: 10, on_time_count: 9, percentage: 90 });
-      assert.equal(res.by_week[1].future, false);
-      // minggu 3 dst belum dimulai pada 07 Nov: future + kosong, data 10 Nov tidak ikut
-      assert.deepEqual(res.by_week.filter((w) => w.future).map((w) => w.index), [3, 4, 5, 6]);
-      assert.deepEqual(res.by_week[2].weekly, { total: 0, on_time_count: 0, percentage: null });
-    });
-
-    test('by_week bulan lampau: tidak ada minggu future, minggu tanpa event = percentage null', async () => {
-      stubPeriodData({ weeklyDays: [{ day: '2026-02-10', total: 3, on_time_count: 3 }] });
-
-      const res = await dashboardService.getKetepatanDashboard({ month: '2026-02' });
-
-      assert.equal(res.by_week.length, 5); // Feb 2026: 1 Feb = Minggu -> 1, 2-8, 9-15, 16-22, 23-28
-      assert.ok(res.by_week.every((w) => w.future === false));
-      assert.deepEqual(res.by_week.find((w) => w.from <= '2026-02-10' && w.to >= '2026-02-10').weekly, { total: 3, on_time_count: 3, percentage: 100 });
-    });
-
     test('bulan tanpa event = percentage null dan total 0 (bukan 0%/100%)', async () => {
       stubPeriodData();
 
@@ -712,6 +672,61 @@ describe('dashboardService', () => {
       assert.equal(res.below_target.bulan.length, 1);
       assert.equal(res.below_target.bulan[0].worst_percentage, 80);
       assert.equal(res.below_target.tahun.length, 2);
+    });
+  });
+
+  describe('getKetepatanWeekly (breakdown PM Weekly per minggu, filter bulan sendiri)', () => {
+    function stubWeekly({ weeklyDays = [], startDate = '' } = {}) {
+      mock.timers.setTime(new Date('2026-11-07T01:00:00Z').getTime()); // 07 Nov 2026 08:00 WIB
+      mock.method(settingsService, 'getSetting', async () => startDate);
+      return mock.method(pmLineHistoryService, 'getKetepatanWeeklyByDay', async () => weeklyDays);
+    }
+
+    test('tanpa month = bulan berjalan: Weekly dibucket per minggu Senin-Minggu, minggu yang belum mulai = future & kosong', async () => {
+      const weeklyByDay = stubWeekly({
+        weeklyDays: [
+          { day: '2026-11-01', total: 2, on_time_count: 2 },
+          { day: '2026-11-03', total: 5, on_time_count: 4 },
+          { day: '2026-11-06', total: 5, on_time_count: 5 },
+          { day: '2026-11-10', total: 4, on_time_count: 4 }, // sesudah hari ini (07 Nov): tidak boleh dihitung
+        ],
+      });
+
+      const res = await dashboardService.getKetepatanWeekly();
+
+      assert.deepEqual(weeklyByDay.mock.calls[0].arguments[0], { from: '2026-11-01', to: '2026-11-30' });
+      assert.equal(res.month, '2026-11');
+      assert.equal(res.current_month, '2026-11');
+      assert.deepEqual(res.by_week.map((w) => [w.index, w.from, w.to]), [
+        [1, '2026-11-01', '2026-11-01'],
+        [2, '2026-11-02', '2026-11-08'],
+        [3, '2026-11-09', '2026-11-15'],
+        [4, '2026-11-16', '2026-11-22'],
+        [5, '2026-11-23', '2026-11-29'],
+        [6, '2026-11-30', '2026-11-30'],
+      ]);
+      assert.deepEqual(res.by_week[0].weekly, { total: 2, on_time_count: 2, percentage: 100 });
+      assert.deepEqual(res.by_week[1].weekly, { total: 10, on_time_count: 9, percentage: 90 });
+      assert.deepEqual(res.by_week.filter((w) => w.future).map((w) => w.index), [3, 4, 5, 6]);
+      assert.deepEqual(res.by_week[2].weekly, { total: 0, on_time_count: 0, percentage: null });
+    });
+
+    test('bulan lampau: tidak ada minggu future, rentang query = bulan itu, minggu tanpa event = percentage null', async () => {
+      const weeklyByDay = stubWeekly({ weeklyDays: [{ day: '2026-02-10', total: 3, on_time_count: 3 }] });
+
+      const res = await dashboardService.getKetepatanWeekly({ month: '2026-02' });
+
+      assert.deepEqual(weeklyByDay.mock.calls[0].arguments[0], { from: '2026-02-01', to: '2026-02-28' });
+      assert.equal(res.by_week.length, 5); // 1 Feb 2026 = Minggu -> 1, 2-8, 9-15, 16-22, 23-28
+      assert.ok(res.by_week.every((w) => w.future === false));
+      assert.deepEqual(res.by_week.find((w) => w.from <= '2026-02-10' && w.to >= '2026-02-10').weekly, { total: 3, on_time_count: 3, percentage: 100 });
+      assert.equal(res.by_week[0].weekly.percentage, null);
+    });
+
+    test('before_start: bulan seluruhnya sebelum ketepatan_start_date; start_date tidak valid = false', async () => {
+      stubWeekly({ startDate: '2026-03-01' });
+      assert.equal((await dashboardService.getKetepatanWeekly({ month: '2026-02' })).before_start, true);
+      assert.equal((await dashboardService.getKetepatanWeekly({ month: '2026-03' })).before_start, false);
     });
   });
 });

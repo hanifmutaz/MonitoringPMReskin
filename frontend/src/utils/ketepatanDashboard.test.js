@@ -208,18 +208,4 @@ describe('breakdown per minggu', () => {
     expect(weekRangeLabel('2026-11-01', '2026-11-01')).toBe('1 Nov');
     expect(weekRangeLabel('2026-08-24', '2026-08-30')).toBe('24–30 Agt');
   });
-
-  test('viewFromLocal meneruskan by_week; backend lama tanpa by_week -> null; site lain -> null', () => {
-    const cellOf = { percentage: null, total: 0, on_time_count: 0 };
-    const base = {
-      month: '2026-11', year: 2026, is_current: true, current_month: '2026-11',
-      bulan: { before_start: false, part: cellOf, monthly: cellOf, weekly: cellOf },
-      tahun: { before_start: false, part: cellOf, monthly: cellOf, weekly: cellOf },
-      by_month: [], trend: [], below_target: { bulan: [], tahun: [] },
-    };
-    const weeks = [{ index: 1, from: '2026-11-01', to: '2026-11-01', future: false, weekly: { total: 2, on_time_count: 2, percentage: 100 } }];
-    expect(viewFromLocal({ ...base, by_week: weeks }).byWeek).toEqual(weeks);
-    expect(viewFromLocal(base).byWeek).toBeNull();
-    expect(viewFromRemote({ ketepatan_bulan_ini: null, ketepatan_trend: [] }).byWeek).toBeNull();
-  });
 });

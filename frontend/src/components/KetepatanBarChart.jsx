@@ -56,9 +56,10 @@ function LegendSwatch({ color, label }) {
  * @param {string} props.title
  * @param {{key:string,label:string,caption:string,cell:{percentage:number|null,total:number,on_time_count:number}}[]} props.rows
  * @param {boolean} [props.beforeStart] periode di luar batas awal hitung ketepatan
+ * @param {React.ReactNode} [props.titleAction] kontrol kecil di samping judul (mis. filter bulan)
  * @param {number} [props.barWidth] lebar tiap batang (px di viewBox); kecilkan kalau grupnya banyak (mis. 6 minggu)
  */
-function KetepatanBarChart({ title, rows, beforeStart = false, barWidth = DEFAULT_BAR_W }) {
+function KetepatanBarChart({ title, rows, beforeStart = false, barWidth = DEFAULT_BAR_W, titleAction = null }) {
   const BAR_W = barWidth;
   const uid = useId();
   const [hover, setHover] = useState(null);
@@ -93,7 +94,10 @@ function KetepatanBarChart({ title, rows, beforeStart = false, barWidth = DEFAUL
     <div className="flex h-full flex-col">
       <div className="mb-2 flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5">
         <div>
-          <h3 className="font-[var(--font-display)] text-[15px] font-semibold">{title}</h3>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h3 className="font-[var(--font-display)] text-[15px] font-semibold">{title}</h3>
+            {titleAction}
+          </div>
           <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1" aria-label="Legend">

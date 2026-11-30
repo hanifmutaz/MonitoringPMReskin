@@ -181,7 +181,6 @@ export function viewFromLocal(data) {
     bulan: { beforeStart: data.bulan.before_start, part: cell(data.bulan.part), monthly: cell(data.bulan.monthly), weekly: cell(data.bulan.weekly) },
     tahun: { beforeStart: data.tahun.before_start, part: cell(data.tahun.part), monthly: cell(data.tahun.monthly), weekly: cell(data.tahun.weekly) },
     byMonth: data.by_month,
-    byWeek: data.by_week ?? null, // backend lama belum mengirim by_week
     trend: data.trend.map((r) => ({ month: r.month, part: cell(r.part), monthly: cell(r.monthly), weekly: cell(r.weekly) })),
     belowTarget: { bulan: data.below_target.bulan, tahun: data.below_target.tahun },
   };
@@ -209,7 +208,6 @@ export function viewFromRemote(summary, ketepatanAttention = []) {
       weekly: cell({ percentage: summary.ketepatan_pm_weekly_percentage, total: summary.ketepatan_pm_weekly_total }),
     },
     byMonth: null,
-    byWeek: null,
     trend: (summary.ketepatan_trend ?? []).map((r) => ({ month: r.month, part: null, monthly: cell(r.monthly), weekly: cell(r.weekly) })),
     belowTarget: { bulan: null, tahun: ketepatanAttention },
   };

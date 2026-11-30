@@ -61,6 +61,14 @@ const ketepatan = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, message: 'Success', data });
 });
 
+// GET /api/dashboard/ketepatan-weekly?month=YYYY-MM - breakdown PM Weekly per minggu (Senin-Minggu) di 1 bulan.
+// Filter bulan kartunya sendiri, tidak ikut periode global. Tanpa month = bulan ini.
+const ketepatanWeekly = asyncHandler(async (req, res) => {
+  const month = parseOptionalMonth(req.query);
+  const data = await dashboardService.getKetepatanWeekly({ month });
+  res.status(200).json({ success: true, message: 'Success', data });
+});
+
 // GET /api/dashboard/ketepatan-below-target?period=month|year[&month=YYYY-MM] - semua Line dengan ketepatan < 100%.
 const ketepatanBelowTarget = asyncHandler(async (req, res) => {
   const { period } = req.query;
@@ -132,6 +140,7 @@ module.exports = {
   lineSummary,
   ketepatanAttention,
   ketepatan,
+  ketepatanWeekly,
   ketepatanBelowTarget,
   ketepatanLateEvents,
   lateLines,
