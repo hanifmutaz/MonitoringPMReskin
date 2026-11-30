@@ -22,10 +22,12 @@ import IdleLinesPanel from '../components/IdleLinesPanel';
 import SiteSwitcher from '../components/SiteSwitcher';
 import KetepatanPeriodPicker from '../components/KetepatanPeriodPicker';
 import KetepatanYearChart from '../components/KetepatanYearChart';
+import KetepatanYearBarChart from '../components/KetepatanYearBarChart';
 import KetepatanBarChart from '../components/KetepatanBarChart';
 import KetepatanLateDetailModal from '../components/KetepatanLateDetailModal';
 import { KetepatanTrendPanel, KetepatanBelowTargetPanel } from '../components/KetepatanPanels';
 import { Card, CardHeader, CardTitle } from '../components/ui/card';
+import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Skeleton } from '../components/ui/skeleton';
 import { EmptyState } from '../components/ui/empty-state';
 import { Button } from '../components/ui/button';
@@ -101,6 +103,7 @@ function DashboardPage() {
   // null = bulan berjalan (auto-refresh); 'YYYY-MM' = backdate (data tetap).
   const [month, setMonth] = useState(null);
   const [belowPeriod, setBelowPeriod] = useState('month');
+  const [yearView, setYearView] = useState('bar'); // 'bar' (3 batang per bulan) | 'line' (garis + tabel)
   const [lateItem, setLateItem] = useState(null);
 
   const localSummary = useDashboardSummary();
@@ -240,11 +243,21 @@ function DashboardPage() {
 
       {/* Chart per bulan + tren 6 bulan: berdampingan di layar lebar */}
       {view && (
-        <div className={`grid grid-cols-1 gap-5 ${view.byMonth ? 'xl:grid-cols-2' : ''} ${dim}`}>
+        <div className={`grid grid-cols-1 gap-5 ${view.byMonth && yearView === 'line' ? 'xl:grid-cols-2' : ''} ${dim}`}>
           {view.byMonth && (
             <Card className="h-full">
-              <CardHeader><CardTitle>Ketepatan PM per Bulan ({view.year})</CardTitle></CardHeader>
-              <KetepatanYearChart byMonth={view.byMonth} selectedMonth={view.month} />
+              <CardHeader className="flex-wrap gap-2">
+                <CardTitle>Ketepatan PM per Bulan ({view.year})</CardTitle>
+                <Tabs value={yearView} onValueChange={setYearView}>
+                  <TabsList aria-label="Bentuk chart per bulan">
+                    <TabsTrigger value="bar">Batang</TabsTrigger>
+                    <TabsTrigger value="line">Garis</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </CardHeader>
+              {yearView === 'bar'
+                ? <KetepatanYearBarChart byMonth={view.byMonth} selectedMonth={view.month} />
+                : <KetepatanYearChart byMonth={view.byMonth} selectedMonth={view.month} />}
             </Card>
           )}
           <KetepatanTrendPanel data={view.trend} currentMonth={view.currentMonth} selectedMonth={view.month} />
