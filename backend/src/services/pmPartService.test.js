@@ -29,23 +29,23 @@ describe('pmPartService.computeMetrics - Counter & Status Threshold PM Part', ()
     assert.equal(result.usage_per_day, 1000);
   });
 
-  test('status WARNING ketika sisa shot di bawah warning_multiplier * usage_per_day', () => {
+  test('status MONITOR ketika sisa shot di bawah warning_multiplier * usage_per_day', () => {
     // usage/day = 1000, warning threshold = 6000, danger threshold = 2000
-    // sisa = 5000 -> di bawah 6000 tapi di atas 2000 -> WARNING
+    // sisa = 5000 -> di bawah 6000 tapi di atas 2000 -> MONITOR
     const result = computeMetrics(
       { part_id: 1, line_id: 1, line_name: 'L1', drawing_no: 'D1', part_name: 'P1', target_shot: 105000, counter: 100000, last_tgl_ganti: daysAgo(100) },
       THRESHOLDS
     );
-    assert.equal(result.status, 'WARNING');
+    assert.equal(result.status, 'MONITOR');
   });
 
-  test('status DANGER ketika sisa shot <= danger_multiplier * usage_per_day', () => {
-    // usage/day = 1000, danger threshold = 2000, sisa = 1500 -> DANGER
+  test('status PM_SO ketika sisa shot <= danger_multiplier * usage_per_day', () => {
+    // usage/day = 1000, danger threshold = 2000, sisa = 1500 -> PM_SO
     const result = computeMetrics(
       { part_id: 1, line_id: 1, line_name: 'L1', drawing_no: 'D1', part_name: 'P1', target_shot: 101500, counter: 100000, last_tgl_ganti: daysAgo(100) },
       THRESHOLDS
     );
-    assert.equal(result.status, 'DANGER');
+    assert.equal(result.status, 'PM_SO');
   });
 
   test('counter cross-CL sudah dijumlahkan sebelum masuk sini (SQL layer) - service tinggal pakai apa adanya', () => {
@@ -70,13 +70,13 @@ describe('pmPartService.computeMetrics - Counter & Status Threshold PM Part', ()
     assert.equal(result.estimated_pm_date, null);
   });
 
-  test('part overdue (counter >= target_shot) tanpa data usage terkini tetap DANGER, tidak "tersembunyi" jadi OK', () => {
+  test('part overdue (counter >= target_shot) tanpa data usage terkini tetap PM_DUE, tidak "tersembunyi" jadi OK', () => {
     const result = computeMetrics(
       { part_id: 1, line_id: 1, line_name: 'L1', drawing_no: 'D1', part_name: 'P1', target_shot: 100000, counter: 100000, last_tgl_ganti: null },
       THRESHOLDS
     );
     assert.equal(result.remaining_shot, 0);
-    assert.equal(result.status, 'DANGER');
+    assert.equal(result.status, 'PM_DUE');
   });
 
   test('wear_percentage dihitung counter/target_shot*100, dibulatkan', () => {
@@ -105,7 +105,7 @@ describe('pmPartService.computeMetrics - Counter & Status Threshold PM Part', ()
     assert.equal(result.status, 'OK');
   });
 
-  test('counter_awal (offset): part yang sudah lewat target waktu mulai monitoring langsung DANGER', () => {
+  test('counter_awal (offset): part yang sudah lewat target waktu mulai monitoring langsung PM_DUE', () => {
     const result = computeMetrics(
       {
         part_id: 1, line_id: 1, line_name: 'L1', drawing_no: 'D1', part_name: 'P1',
@@ -115,7 +115,7 @@ describe('pmPartService.computeMetrics - Counter & Status Threshold PM Part', ()
       THRESHOLDS
     );
     assert.equal(result.remaining_shot, -200000);
-    assert.equal(result.status, 'DANGER');
+    assert.equal(result.status, 'PM_DUE');
     assert.equal(result.wear_percentage, 120);
   });
 });

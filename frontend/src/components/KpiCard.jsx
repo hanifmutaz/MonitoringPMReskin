@@ -28,6 +28,8 @@ const ICON_TINT_CLASS = {
   ok: 'bg-ok-dim text-ok',
   warn: 'bg-warn-dim text-warn',
   danger: 'bg-danger-dim text-danger',
+  monitor: 'bg-monitor-dim text-monitor',
+  so: 'bg-so-dim text-so',
   // FIX: neutral (bukan panel-3 + text-faint yang gagal kontras)
   muted: 'bg-[var(--neutral-dim)] text-[var(--neutral)]',
 };

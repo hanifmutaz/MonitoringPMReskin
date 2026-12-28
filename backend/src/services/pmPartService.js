@@ -11,8 +11,9 @@
 //                           part itu, lihat Bagian 2.A poin 1 & 3)
 //   4. Estimasi Tanggal PM = Hari ini + (Sisa Shot / Pemakaian per Hari)
 //   5. Status (threshold dari app_settings, BUKAN hardcode — Dev Rules §18):
-//        Sisa Shot <= danger_multiplier  * Pemakaian/Hari -> DANGER
-//        Sisa Shot <  warning_multiplier * Pemakaian/Hari -> WARNING
+//        Sisa Shot <= danger_multiplier  * Pemakaian/Hari -> PM_SO
+//        Sisa Shot <  warning_multiplier * Pemakaian/Hari -> MONITOR
+//        Sisa Shot <= 0 -> PM_DUE (mengalahkan dua aturan di atas)
 //        selain itu -> OK
 //   6. Hasil % (wear_percentage) = Counter / Target Shot * 100
 
@@ -46,16 +47,16 @@ function computeMetrics(row, thresholds) {
 
   if (usagePerDay > 0) {
     if (remainingShot <= thresholds.danger * usagePerDay) {
-      status = 'DANGER';
+      status = 'PM_SO';
     } else if (remainingShot < thresholds.warning * usagePerDay) {
-      status = 'WARNING';
+      status = 'MONITOR';
     }
     estimatedPmDate = dateUtils.addDaysToToday(Math.max(remainingShot, 0) / usagePerDay);
-  } else {
-    if (remainingShot <= 0) {
-      status = 'DANGER';
-      estimatedPmDate = dateUtils.todayString();
-    }
+  }
+  // Sudah mencapai batas PM: berlaku juga untuk part tanpa data pemakaian.
+  if (remainingShot <= 0) {
+    status = 'PM_DUE';
+    estimatedPmDate = estimatedPmDate || dateUtils.todayString();
   }
 
   const wearPercentage = targetShot > 0 ? Math.round((counter / targetShot) * 100) : 0;
@@ -78,7 +79,7 @@ function computeMetrics(row, thresholds) {
     // "Pesen kemana" - Supplier yang ditandai utama buat part ini (null
     // kalau belum ada/belum ditandai). Diikutkan di sini (bukan cuma di
     // detail) karena justru paling kepake pas lagi liat Monitoring dan part
-    // udah DANGER - operator langsung tau kontak siapa tanpa buka halaman lain.
+    // udah PM SO/DUE - operator langsung tau kontak siapa tanpa buka halaman lain.
     primary_supplier_name: row.primary_supplier_name || null,
     // Field baru (additive, tidak mengubah field lain) - dibutuhkan
     // pmPartSnapshotService buat nyimpen last_tgl_ganti ke

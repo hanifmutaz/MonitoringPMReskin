@@ -47,7 +47,7 @@ describe('pmPartService.listPmPart — pagination (TECHNICAL_DEBT.md #1)', () =>
                (SELECT id FROM users LIMIT 1))`,
             [dangerPartId]
         );
-        // Output actual jauh melebihi target_shot (100) -> remaining_shot < 0 -> DANGER
+        // Output actual jauh melebihi target_shot (100) -> remaining_shot < 0 -> PM_DUE
         await db.query(
             `INSERT INTO production_cache (line_id, cl_no, tanggal, output_actual)
        VALUES ($1, $2, CURRENT_DATE, 500)`,
@@ -75,7 +75,7 @@ describe('pmPartService.listPmPart — pagination (TECHNICAL_DEBT.md #1)', () =>
         const page2 = await pmPartService.listPmPart({ lineId, page: 2, limit: 2 });
         const page3 = await pmPartService.listPmPart({ lineId, page: 3, limit: 2 });
 
-        assert.equal(page1.total, 6); // 5 OK + 1 DANGER, semua part di line ini
+        assert.equal(page1.total, 6); // 5 OK + 1 PM_DUE, semua part di line ini
         assert.equal(page1.items.length, 2);
         assert.equal(page2.items.length, 2);
         assert.equal(page3.items.length, 2);
@@ -85,16 +85,16 @@ describe('pmPartService.listPmPart — pagination (TECHNICAL_DEBT.md #1)', () =>
         assert.equal(uniqueIds.size, 6, 'tidak boleh ada part yang muncul di 2 halaman sekaligus');
     });
 
-    test('Dengan filter status=DANGER: baca dari snapshot (SQL-level pagination), hasil tetap benar', async () => {
-        const res = await pmPartService.listPmPart({ lineId, status: 'DANGER', page: 1, limit: 10 });
+    test('Dengan filter status=PM_DUE: baca dari snapshot (SQL-level pagination), hasil tetap benar', async () => {
+        const res = await pmPartService.listPmPart({ lineId, status: 'PM_DUE', page: 1, limit: 10 });
 
         assert.equal(res.total, 1);
         assert.equal(res.items.length, 1);
         assert.equal(res.items[0].part_id, partIds[partIds.length - 1]);
-        assert.equal(res.items[0].status, 'DANGER');
+        assert.equal(res.items[0].status, 'PM_DUE');
     });
 
-    test('Dengan filter status=OK: hanya part yang OK yang muncul, DANGER tidak ikut', async () => {
+    test('Dengan filter status=OK: hanya part yang OK yang muncul, PM_DUE tidak ikut', async () => {
         const res = await pmPartService.listPmPart({ lineId, status: 'OK', page: 1, limit: 10 });
 
         assert.equal(res.total, 5);

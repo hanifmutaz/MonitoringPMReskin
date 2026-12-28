@@ -7,7 +7,7 @@
 // border-border bg-card p-4.5, judul text-[15px] font-semibold). Data/logic
 // (hook, multi-site switching, permission gating) TIDAK berubah sama sekali.
 import { useState } from 'react';
-import { Package, CheckCircle2, AlertTriangle, ShieldAlert, Target } from 'lucide-react';
+import { Package, CheckCircle2, AlertTriangle, ShieldAlert, Target, Eye } from 'lucide-react';
 import { usePageHeader } from '../contexts/PageHeaderContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useDashboardPartSummary, useDashboardMultiSite } from '../hooks/useDashboardExtras';
@@ -64,8 +64,8 @@ function DashboardPmPartPage() {
             <SiteSwitcher sites={sites} selectedSiteId={selectedSiteId} onChange={setSelectedSiteId} />
 
             {isLoading ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {[1, 2, 3, 4].map((i) => (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                    {[1, 2, 3, 4, 5].map((i) => (
                         <div
                             key={i}
                             className="flex h-[148px] items-center justify-center rounded-xl border border-border bg-card text-[var(--text-faint)]"
@@ -75,7 +75,7 @@ function DashboardPmPartPage() {
                     ))}
                 </div>
             ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                     <KpiCard
                         icon={<Package size={18} />}
                         label="Total Parts"
@@ -84,20 +84,26 @@ function DashboardPmPartPage() {
                     />
                     <KpiCard
                         icon={<CheckCircle2 size={18} />}
-                        label="Status OK"
-                        value={data.status_ok.toLocaleString('id-ID')}
+                        label="Normal"
+                        value={(data.status_ok).toLocaleString('id-ID')}
                         status="accent"
                     />
                     <KpiCard
+                        icon={<Eye size={18} />}
+                        label="Monitor"
+                        value={(data.status_monitor ?? 0).toLocaleString('id-ID')}
+                        status="monitor"
+                    />
+                    <KpiCard
                         icon={<AlertTriangle size={18} />}
-                        label="Status Warning"
-                        value={data.status_warning.toLocaleString('id-ID')}
-                        status="warn"
+                        label="PM SO"
+                        value={(data.status_so ?? 0).toLocaleString('id-ID')}
+                        status="so"
                     />
                     <KpiCard
                         icon={<ShieldAlert size={18} />}
-                        label="Status Danger"
-                        value={data.status_danger.toLocaleString('id-ID')}
+                        label="PM Due"
+                        value={(data.status_due ?? 0).toLocaleString('id-ID')}
                         status="danger"
                     />
                 </div>
@@ -110,9 +116,12 @@ function DashboardPmPartPage() {
                 {!isLoading && (
                     <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-2">
                         <LineStatusDonut
-                            healthy={data.status_ok}
-                            warning={data.status_warning}
-                            critical={data.status_danger}
+                            segments={[
+                                { color: 'ok', label: 'Normal', value: data.status_ok },
+                                { color: 'monitor', label: 'Monitor', value: data.status_monitor ?? 0 },
+                                { color: 'so', label: 'PM SO', value: data.status_so ?? 0 },
+                                { color: 'danger', label: 'PM Due', value: data.status_due ?? 0 },
+                            ]}
                             totalLabel="Total Part"
                         />
                         {/* Field baru: site remote yang belum di-upgrade tidak mengirimnya -> kartu tidak dirender. */}
@@ -138,7 +147,7 @@ function DashboardPmPartPage() {
                         <table className="w-full border-collapse">
                             <thead>
                                 <tr>
-                                    {['Line', 'OK', 'Warning', 'Danger'].map((h) => (
+                                    {['Line', 'Normal', 'Monitor', 'PM SO', 'PM Due'].map((h) => (
                                         <th
                                             key={h}
                                             scope="col"
@@ -158,11 +167,14 @@ function DashboardPmPartPage() {
                                         <td className="border-b border-[var(--border-soft)] px-2.5 py-2.5 font-[var(--font-mono)] text-[13px] text-ok">
                                             {l.OK}
                                         </td>
-                                        <td className="border-b border-[var(--border-soft)] px-2.5 py-2.5 font-[var(--font-mono)] text-[13px] text-warn">
-                                            {l.WARNING}
+                                        <td className="border-b border-[var(--border-soft)] px-2.5 py-2.5 font-[var(--font-mono)] text-[13px] text-monitor">
+                                            {l.MONITOR ?? 0}
+                                        </td>
+                                        <td className="border-b border-[var(--border-soft)] px-2.5 py-2.5 font-[var(--font-mono)] text-[13px] text-so">
+                                            {l.PM_SO ?? 0}
                                         </td>
                                         <td className="border-b border-[var(--border-soft)] px-2.5 py-2.5 font-[var(--font-mono)] text-[13px] text-danger">
-                                            {l.DANGER}
+                                            {l.PM_DUE ?? 0}
                                         </td>
                                     </tr>
                                 ))}

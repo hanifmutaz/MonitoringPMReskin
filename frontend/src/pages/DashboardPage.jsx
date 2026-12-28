@@ -167,10 +167,10 @@ function DashboardPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
-          <KpiCard icon={<Package size={18} />} label="Total Parts" value={summary.total_parts.toLocaleString('id-ID')} caption={`${summary.status_ok} OK`} status="accent" />
+          <KpiCard icon={<Package size={18} />} label="Total Parts" value={summary.total_parts.toLocaleString('id-ID')} caption={`${summary.status_ok} Normal`} status="accent" />
           <KpiCard icon={<Factory size={18} />} label="Active Lines" value={summary.active_lines} caption={`${summary.lines_healthy} sehat`} status="accent" />
-          <KpiCard icon={<AlertTriangle size={18} />} label="Part Butuh Perhatian" value={summary.status_warning + summary.status_danger} caption={`${summary.status_danger} danger, ${summary.status_warning} warning`} status="warn" />
-          <KpiCard icon={<ShieldAlert size={18} />} label="Line Kritis" value={summary.lines_critical} caption={`${summary.lines_warning} perlu perhatian`} status="danger" />
+          <KpiCard icon={<AlertTriangle size={18} />} label="Part Butuh Perhatian" value={(summary.status_monitor ?? 0) + (summary.status_so ?? 0) + (summary.status_due ?? 0)} caption={`${summary.status_due ?? 0} PM Due, ${summary.status_so ?? 0} PM SO, ${summary.status_monitor ?? 0} Monitor`} status="warn" />
+          <KpiCard icon={<ShieldAlert size={18} />} label="Line PM Due" value={summary.lines_critical} caption={`${summary.lines_warning} PM Upcoming`} status="danger" />
         </div>
       )}
 
@@ -276,9 +276,9 @@ function DashboardPage() {
             <div className="flex flex-col gap-5">
               <LineStatusDonut healthy={summary.lines_healthy} warning={summary.lines_warning} critical={summary.lines_critical} />
               <div className="grid grid-cols-3 gap-3">
-                <HealthStat value={summary.lines_healthy} label="Healthy" tone="ok" />
-                <HealthStat value={summary.lines_warning} label="Warning" tone="warn" />
-                <HealthStat value={summary.lines_critical} label="Critical" tone="danger" />
+                <HealthStat value={summary.lines_healthy} label="Normal" tone="ok" />
+                <HealthStat value={summary.lines_warning} label="PM Upcoming" tone="warn" />
+                <HealthStat value={summary.lines_critical} label="PM Due" tone="danger" />
               </div>
             </div>
           )}

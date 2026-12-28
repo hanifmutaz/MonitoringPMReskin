@@ -19,8 +19,8 @@ import AutoBackupPanel from '../components/settings/AutoBackupPanel';
 // tanpa perlu tambah kolom `label` ke tabel app_settings.
 const SETTING_LABELS = {
   // Batas Status Part
-  pm_part_danger_multiplier: 'Batas Danger (sisa hari pakai)',
-  pm_part_warning_multiplier: 'Batas Warning (sisa hari pakai)',
+  pm_part_danger_multiplier: 'Batas PM SO (sisa hari pakai)',
+  pm_part_warning_multiplier: 'Batas Monitor (sisa hari pakai)',
   pm_part_counter_include_reject: 'Hitung Reject sebagai Pemakaian',
   // Poin PM Monthly
   pm_monthly_point_full_run: 'Poin per Full Run',
@@ -31,11 +31,11 @@ const SETTING_LABELS = {
   // Poin PM Weekly
   pm_weekly_point_full_run: 'Poin per Full Run',
   // Batas Status Monthly & Weekly
-  pm_monthly_danger_days: 'Batas Danger Monthly (hari)',
-  pm_monthly_warning_days: 'Batas Warning Monthly (hari)',
+  pm_monthly_danger_days: 'Batas PM Due Monthly (hari)',
+  pm_monthly_warning_days: 'Batas PM Upcoming Monthly (hari)',
   pm_weekly_total_days: 'Lama Siklus Weekly (hari)',
-  pm_weekly_danger_days: 'Batas Danger Weekly (hari)',
-  pm_weekly_warning_days: 'Batas Warning Weekly (hari)',
+  pm_weekly_danger_days: 'Batas PM Due Weekly (hari)',
+  pm_weekly_warning_days: 'Batas PM Upcoming Weekly (hari)',
   // Hubungan Monthly & Weekly
   auto_reset_weekly_on_monthly: 'Reset Weekly Otomatis saat Monthly',
   // Sinkron Data Produksi

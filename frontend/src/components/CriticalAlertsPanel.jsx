@@ -11,23 +11,23 @@
 import { AlertTriangle, ShieldCheck } from 'lucide-react';
 import { EmptyState } from './ui/empty-state';
 
+const ALERT_TONE = {
+  MONITOR: { card: 'border-border bg-[var(--panel-2)]', text: 'text-monitor', label: 'Monitor' },
+  PM_SO: { card: 'border-so bg-so-dim', text: 'text-so', label: 'PM SO' },
+  PM_DUE: { card: 'border-danger bg-danger-dim', text: 'text-danger', label: 'PM Due' },
+};
+
 function AlertCard({ item }) {
-  const isDanger = item.status === 'DANGER';
+  const tone = ALERT_TONE[item.status] || ALERT_TONE.MONITOR;
   return (
-    <div
-      className={
-        isDanger
-          ? 'mb-2 flex items-center justify-between rounded-sm border border-danger bg-danger-dim p-3.5'
-          : 'mb-2 flex items-center justify-between rounded-sm border border-border bg-[var(--panel-2)] p-3.5'
-      }
-    >
+    <div className={`mb-2 flex items-center justify-between rounded-sm border p-3.5 ${tone.card}`}>
       <div>
         <div className="font-[var(--font-mono)] text-[13px] font-semibold">{item.line_name}</div>
         <div className="text-xs text-muted-foreground">{item.part_name}</div>
       </div>
       <div className="text-right">
-        <div className={`font-[var(--font-mono)] text-[13px] ${isDanger ? 'text-danger' : 'text-warn'}`}>
-          sisa {item.remaining_shot.toLocaleString('id-ID')} shot
+        <div className={`font-[var(--font-mono)] text-[13px] ${tone.text}`}>
+          {tone.label} · sisa {item.remaining_shot.toLocaleString('id-ID')} shot
         </div>
         <div className="text-[11px] text-[var(--text-faint)]">{item.wear_percentage}% terpakai</div>
       </div>

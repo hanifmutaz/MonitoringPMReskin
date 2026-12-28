@@ -36,9 +36,9 @@ import { EmptyState } from '../components/ui/empty-state';
 import { Button } from '../components/ui/button';
 
 const STATUS_OPTIONS = [
-  { value: 'OK', label: 'OK' },
-  { value: 'WARNING', label: 'Warning' },
-  { value: 'DANGER', label: 'Danger' },
+  { value: 'OK', label: 'Normal' },
+  { value: 'WARNING', label: 'PM Upcoming' },
+  { value: 'DANGER', label: 'PM Due' },
   { value: 'OVERDUE', label: 'Overdue' },
 ];
 
@@ -52,8 +52,8 @@ const URL_FILTER_VALIDATORS = { sm: isStatusFilter, sw: isStatusFilter };
 const normalize = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 // Belum dipilih ('all') -> tampil abu-abu seperti placeholder kolom cari
-// ("Status Monthly"). Sudah dipilih -> "Monthly: Danger" supaya jelas ini filter
-// yang mana. Isi dropdown cukup "Semua / OK / Warning / Danger" (tanpa prefix
+// ("Status Monthly"). Sudah dipilih -> "Monthly: PM Due" supaya jelas ini filter
+// yang mana. Isi dropdown cukup "Semua / Normal / PM Upcoming / PM Due" (tanpa prefix
 // panjang yang bikin teks kepotong di kotak sempit).
 function StatusSelect({ value, onChange, label, prefix }) {
   const selected = STATUS_OPTIONS.find((o) => o.value === value);

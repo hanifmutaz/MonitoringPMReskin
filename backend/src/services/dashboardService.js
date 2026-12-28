@@ -34,6 +34,7 @@ function getCachedLineStatuses() {
 
 // OVERDUE = poin Line sudah melewati cap (hanya muncul di status Line Monthly/Weekly).
 const STATUS_RANK = { OK: 0, WARNING: 1, DANGER: 2, OVERDUE: 3 };
+const needsAttention = (p) => p.status !== 'OK';
 
 function worstStatus(a, b) {
   return STATUS_RANK[a] >= STATUS_RANK[b] ? a : b;
@@ -124,7 +125,7 @@ async function getSummary() {
     getKetepatanTrend(),
   ]);
 
-  const statusCounts = { OK: 0, WARNING: 0, DANGER: 0 };
+  const statusCounts = { OK: 0, MONITOR: 0, PM_SO: 0, PM_DUE: 0 };
   for (const p of partMetrics) statusCounts[p.status] += 1;
 
   const lineBuckets = { OK: 0, WARNING: 0, DANGER: 0, OVERDUE: 0 };
@@ -136,8 +137,10 @@ async function getSummary() {
   return {
     total_parts: totalParts,
     status_ok: statusCounts.OK,
-    status_warning: statusCounts.WARNING,
-    status_danger: statusCounts.DANGER,
+    status_monitor: statusCounts.MONITOR,
+    status_so: statusCounts.PM_SO,
+    status_due: statusCounts.PM_DUE,
+    status_urgent: statusCounts.PM_SO + statusCounts.PM_DUE,
     active_lines: activeLines,
     lines_healthy: lineBuckets.OK,
     lines_warning: lineBuckets.WARNING,
@@ -169,7 +172,7 @@ async function getAttention() {
   const partMetrics = await getCachedPartMetrics();
 
   return partMetrics
-    .filter((p) => p.status === 'WARNING' || p.status === 'DANGER')
+    .filter(needsAttention)
     .sort((a, b) => a.remaining_shot - b.remaining_shot)
     .slice(0, limit);
 }
@@ -470,17 +473,17 @@ async function getKetepatanWeekly({ month } = {}) {
 async function getPartSummary() {
   const [partMetrics, ketepatan] = await Promise.all([getCachedPartMetrics(), getPartKetepatan()]);
 
-  const statusCounts = { OK: 0, WARNING: 0, DANGER: 0 };
+  const statusCounts = { OK: 0, MONITOR: 0, PM_SO: 0, PM_DUE: 0 };
   for (const p of partMetrics) statusCounts[p.status] += 1;
 
   const perLine = {};
   for (const p of partMetrics) {
-    if (!perLine[p.line_name]) perLine[p.line_name] = { line_name: p.line_name, OK: 0, WARNING: 0, DANGER: 0 };
+    if (!perLine[p.line_name]) perLine[p.line_name] = { line_name: p.line_name, OK: 0, MONITOR: 0, PM_SO: 0, PM_DUE: 0 };
     perLine[p.line_name][p.status] += 1;
   }
 
   const topAttention = partMetrics
-    .filter((p) => p.status === 'WARNING' || p.status === 'DANGER')
+    .filter(needsAttention)
     .sort((a, b) => a.remaining_shot - b.remaining_shot)
     .slice(0, 10);
 
@@ -495,9 +498,11 @@ async function getPartSummary() {
   return {
     total_parts: partMetrics.length,
     status_ok: statusCounts.OK,
-    status_warning: statusCounts.WARNING,
-    status_danger: statusCounts.DANGER,
-    per_line: Object.values(perLine).sort((a, b) => b.DANGER - a.DANGER || b.WARNING - a.WARNING),
+    status_monitor: statusCounts.MONITOR,
+    status_so: statusCounts.PM_SO,
+    status_due: statusCounts.PM_DUE,
+    status_urgent: statusCounts.PM_SO + statusCounts.PM_DUE,
+    per_line: Object.values(perLine).sort((a, b) => b.PM_DUE - a.PM_DUE || b.PM_SO - a.PM_SO || b.MONITOR - a.MONITOR),
     top_attention: topAttention,
     top_lowest_shot: topLowestShot,
     // Field baru - frontend wajib tahan kalau undefined (site remote belum di-upgrade).

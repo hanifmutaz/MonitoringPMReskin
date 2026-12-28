@@ -78,6 +78,10 @@
   --danger: #f5484b;
   --danger-dim: rgba(245, 72, 75, 0.14);
   /* Overdue = poin Line sudah melewati cap. Lebih parah dari danger, sengaja beda hue (pink-magenta gelap). */
+  --monitor: #facc15;
+  --monitor-dim: rgba(250, 204, 21, 0.14);
+  --so: #fb7a1e;
+  --so-dim: rgba(251, 122, 30, 0.15);
   --overdue: #ff3d8b;
   --overdue-dim: rgba(255, 61, 139, 0.16);
 
@@ -125,6 +129,10 @@
   --warn-dim: rgba(194, 104, 10, 0.12);
   --danger: #d63a3d;
   --danger-dim: rgba(214, 58, 61, 0.10);
+  --monitor: #a88a00;
+  --monitor-dim: rgba(168, 138, 0, 0.13);
+  --so: #d9560b;
+  --so-dim: rgba(217, 86, 11, 0.12);
   --overdue: #b3125a;
   --overdue-dim: rgba(179, 18, 90, 0.11);
 

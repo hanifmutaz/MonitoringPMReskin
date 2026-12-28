@@ -7,27 +7,29 @@
 // halaman: DashboardPage, DashboardPmPartPage, DashboardPmLineWeeklyPage.
 const DOT_CLASS = {
   ok: 'bg-ok',
+  monitor: 'bg-monitor',
   warn: 'bg-warn',
+  so: 'bg-so',
   danger: 'bg-danger',
 };
 
-function LineStatusDonut({
-  healthy = 0,
-  warning = 0,
-  critical = 0,
-  totalLabel = 'Total Line',
-}) {
-  const total = healthy + warning + critical;
-  const pct = (n) => (total > 0 ? (n / total) * 100 : 0);
+// Default 3 segmen (Line). Halaman PM Part mengirim `segments` sendiri (4 status).
+function LineStatusDonut({ healthy = 0, warning = 0, critical = 0, segments, totalLabel = 'Total Line' }) {
+  const rows = segments ?? [
+    { color: 'ok', label: 'Normal', value: healthy },
+    { color: 'warn', label: 'PM Upcoming', value: warning },
+    { color: 'danger', label: 'PM Due', value: critical },
+  ];
+  const total = rows.reduce((sum, r) => sum + r.value, 0);
 
-  const okPct = pct(healthy);
-  const warnPct = pct(warning);
-
-  const gradient = `conic-gradient(
-    var(--ok) 0% ${okPct}%,
-    var(--warn) ${okPct}% ${okPct + warnPct}%,
-    var(--danger) ${okPct + warnPct}% 100%
-  )`;
+  let start = 0;
+  const stops = rows.map((r) => {
+    const end = start + (total > 0 ? (r.value / total) * 100 : 0);
+    const stop = `var(--${r.color}) ${start}% ${end}%`;
+    start = end;
+    return stop;
+  });
+  const gradient = `conic-gradient(${stops.join(', ')})`;
 
   return (
     <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
@@ -44,9 +46,9 @@ function LineStatusDonut({
       </div>
 
       <div className="flex flex-col gap-3.5">
-        <StatusRow color="ok" label="Sehat" value={healthy} />
-        <StatusRow color="warn" label="Perlu Perhatian" value={warning} />
-        <StatusRow color="danger" label="Kritis" value={critical} />
+        {rows.map((r) => (
+          <StatusRow key={r.label} color={r.color} label={r.label} value={r.value} />
+        ))}
       </div>
     </div>
   );

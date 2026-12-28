@@ -108,7 +108,7 @@ async function exportAuditLog(filters) {
   return { buffer, filename: exportFilename('audit-log') };
 }
 
-const PM_PART_STATUS_LABEL = { OK: 'OK', WARNING: 'Warning', DANGER: 'Danger' };
+const PM_PART_STATUS_LABEL = { OK: 'Normal', MONITOR: 'Monitor', PM_SO: 'PM SO', PM_DUE: 'PM Due' };
 
 /**
  * Daftar Monitoring PM Part (filter sama dengan list: line_id, status, search).

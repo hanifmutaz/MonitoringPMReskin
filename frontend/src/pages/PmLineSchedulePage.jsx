@@ -38,8 +38,8 @@ function kindText(item) {
   if (item.kind === 'OVERDUE') return `Terlambat ${Number(item.telat_hari).toLocaleString('id-ID')} hari, kerjakan hari ini`;
   if (item.kind === 'BELUM_PM') return 'Belum pernah PM, kerjakan secepatnya';
   if (item.kind === 'PROYEKSI') return 'Proyeksi siklus berikutnya';
-  if (item.status === 'DANGER') return `Jatuh tempo (sisa ${item.sisa_hari} hari)`;
-  if (item.status === 'WARNING') return `Mendekati jatuh tempo (sisa ${item.sisa_hari} hari)`;
+  if (item.status === 'DANGER') return `PM Due (sisa ${item.sisa_hari} hari)`;
+  if (item.status === 'WARNING') return `PM Upcoming (sisa ${item.sisa_hari} hari)`;
   return `Sesuai siklus (sisa ${item.sisa_hari} hari)`;
 }
 

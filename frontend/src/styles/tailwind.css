@@ -59,6 +59,10 @@
   --color-warn-dim: var(--warn-dim);
   --color-danger: var(--danger);
   --color-danger-dim: var(--danger-dim);
+  --color-monitor: var(--monitor);
+  --color-monitor-dim: var(--monitor-dim);
+  --color-so: var(--so);
+  --color-so-dim: var(--so-dim);
   --color-overdue: var(--overdue);
   --color-overdue-dim: var(--overdue-dim);
 

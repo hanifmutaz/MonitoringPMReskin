@@ -7,7 +7,7 @@ const RADIUS = 17;
 const STROKE = 4;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-const STATUS_COLOR_VAR = { OK: '--ok', WARNING: '--warn', DANGER: '--danger' };
+const STATUS_COLOR_VAR = { OK: '--ok', MONITOR: '--monitor', PM_SO: '--so', PM_DUE: '--danger' };
 
 function WearRing({ percentage, status }) {
   const clamped = Math.max(0, Math.min(percentage, 100));

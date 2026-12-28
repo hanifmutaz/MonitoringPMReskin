@@ -97,7 +97,7 @@ const NAV_GROUPS = [
       // sertakan tombol scan barcode). Route /pm-part/form TETAP HIDUP
       // (App.jsx) buat kompatibilitas link lama/QR fisik, cuma gak lagi
       // muncul di menu.
-      { to: '/pm-part', label: 'Monitoring PM Part', badgeKey: 'status_danger', permission: 'pm_part.view' },
+      { to: '/pm-part', label: 'Monitoring PM Part', badgeKey: 'status_urgent', permission: 'pm_part.view' },
       { to: '/pm-part/history', label: 'History PM Part', permission: 'pm_part.view' },
     ],
   },

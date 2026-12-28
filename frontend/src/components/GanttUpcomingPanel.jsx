@@ -31,7 +31,9 @@ function groupByLine(items) {
   return Array.from(map.entries());
 }
 
-const STATUS_CLASS = { OK: 'bg-ok', WARNING: 'bg-warn', DANGER: 'bg-danger', OVERDUE: 'bg-overdue' };
+const STATUS_CLASS = { OK: 'bg-ok', WARNING: 'bg-warn', DANGER: 'bg-danger', OVERDUE: 'bg-overdue', MONITOR: 'bg-monitor', PM_SO: 'bg-so', PM_DUE: 'bg-danger' };
+
+const STATUS_NAME = { OK: 'Normal', WARNING: 'PM Upcoming', DANGER: 'PM Due', OVERDUE: 'Overdue', MONITOR: 'Monitor', PM_SO: 'PM SO', PM_DUE: 'PM Due' };
 
 function GanttUpcomingPanel({ items = [] }) {
   const columns = buildColumns();
@@ -89,7 +91,7 @@ function RowContent({ lineName, lineItems, columns }) {
             {dayItems.map((it, idx) => (
               <span
                 key={idx}
-                title={`${it.label} (${it.status})`}
+                title={`${it.label} (${STATUS_NAME[it.status] || it.status})`}
                 className={`h-2 w-2 rounded-full ${STATUS_CLASS[it.status] || 'bg-[var(--text-faint)]'}`}
               />
             ))}

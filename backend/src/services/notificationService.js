@@ -28,7 +28,7 @@ const logger = require('../utils/logger');
 function buildPmPartDangerEmail(part) {
   const subject = `[PM Monitoring] Part perlu diganti segera - ${part.drawing_no} (${part.jig_name})`;
   const html = `
-    <p>Part berikut sudah berstatus <strong style="color:#c0392b">DANGER</strong> dan perlu segera ditindaklanjuti (ganti part / order spare):</p>
+    <p>Part berikut sudah berstatus <strong style="color:#c0392b">${part.status === 'PM_DUE' ? 'PM DUE' : 'PM SO'}</strong> dan perlu segera ditindaklanjuti (ganti part / order spare):</p>
     <table cellpadding="6" style="border-collapse:collapse;border:1px solid #ddd">
       <tr><td style="border:1px solid #ddd"><strong>Line</strong></td><td style="border:1px solid #ddd">${part.line_name}</td></tr>
       <tr><td style="border:1px solid #ddd"><strong>Jig</strong></td><td style="border:1px solid #ddd">${part.jig_name}</td></tr>
@@ -68,7 +68,7 @@ async function checkAndSendPmPartNotifications() {
   const repeat = !!settings.notif_pm_part_repeat;
 
   const allMetrics = await pmPartService.getAllComputedMetrics({});
-  const dangerParts = allMetrics.filter((p) => p.status === 'DANGER');
+  const dangerParts = allMetrics.filter((p) => p.status === 'PM_SO' || p.status === 'PM_DUE');
 
   let sentCount = 0;
   let skippedNoRecipient = 0;

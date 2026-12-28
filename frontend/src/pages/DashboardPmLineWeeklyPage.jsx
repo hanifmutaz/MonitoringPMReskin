@@ -80,14 +80,14 @@ function DashboardPmLineWeeklyPage() {
                         icon={<AlertTriangle size={18} />}
                         label="Perlu Perhatian (Monthly)"
                         value={data.monthly.WARNING + data.monthly.DANGER}
-                        caption={`${data.monthly.DANGER} danger, ${data.monthly.WARNING} warning`}
+                        caption={`${data.monthly.DANGER} PM Due, ${data.monthly.WARNING} PM Upcoming`}
                         status="warn"
                     />
                     <KpiCard
                         icon={<ShieldAlert size={18} />}
                         label="Perlu Perhatian (Weekly)"
                         value={data.weekly.WARNING + data.weekly.DANGER}
-                        caption={`${data.weekly.DANGER} danger, ${data.weekly.WARNING} warning`}
+                        caption={`${data.weekly.DANGER} PM Due, ${data.weekly.WARNING} PM Upcoming`}
                         status="danger"
                     />
                 </div>

@@ -16,9 +16,10 @@ import { cn } from '../../lib/utils';
 
 const OPTIONS = [
   { value: '', label: 'Semua' },
-  { value: 'OK', label: 'OK', dotClass: 'bg-ok' },
-  { value: 'WARNING', label: 'Warning', dotClass: 'bg-warn' },
-  { value: 'DANGER', label: 'Danger', dotClass: 'bg-danger' },
+  { value: 'OK', label: 'Normal', dotClass: 'bg-ok' },
+  { value: 'MONITOR', label: 'Monitor', dotClass: 'bg-monitor' },
+  { value: 'PM_SO', label: 'PM SO', dotClass: 'bg-so' },
+  { value: 'PM_DUE', label: 'PM Due', dotClass: 'bg-danger' },
 ];
 
 function StatusFilterPills({ value, onChange }) {

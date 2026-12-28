@@ -81,9 +81,9 @@ describe('dashboardService', () => {
     test('status_counts part & line_buckets dihitung benar dari data campuran', async () => {
       mock.method(pmPartService, 'getAllComputedMetrics', async () => [
         part({ status: 'OK' }),
-        part({ status: 'WARNING' }),
-        part({ status: 'DANGER' }),
-        part({ status: 'DANGER' }),
+        part({ status: 'MONITOR' }),
+        part({ status: 'PM_SO' }),
+        part({ status: 'PM_SO' }),
       ]);
       mock.method(pmLineService, 'getPmLineStatus', async () => [
         line({ status_monthly: 'OK', status_weekly: 'OK' }),
@@ -94,8 +94,8 @@ describe('dashboardService', () => {
       const result = await dashboardService.getSummary();
 
       assert.equal(result.status_ok, 1);
-      assert.equal(result.status_warning, 1);
-      assert.equal(result.status_danger, 2);
+      assert.equal(result.status_monitor, 1);
+      assert.equal(result.status_so, 2);
       // line bucket pakai worstStatus(monthly, weekly): OK/OK->OK, WARNING/OK->WARNING, OK/DANGER->DANGER
       assert.equal(result.lines_healthy, 1);
       assert.equal(result.lines_warning, 1);
@@ -147,8 +147,8 @@ describe('dashboardService', () => {
     test('cuma part WARNING/DANGER yang muncul, OK di-filter keluar; diurutkan dari remaining_shot PALING KECIL', async () => {
       mock.method(pmPartService, 'getAllComputedMetrics', async () => [
         part({ part_name: 'Aman', status: 'OK', remaining_shot: 999999 }),
-        part({ part_name: 'Kritis', status: 'DANGER', remaining_shot: 100 }),
-        part({ part_name: 'Waspada', status: 'WARNING', remaining_shot: 5000 }),
+        part({ part_name: 'Kritis', status: 'PM_SO', remaining_shot: 100 }),
+        part({ part_name: 'Waspada', status: 'MONITOR', remaining_shot: 5000 }),
       ]);
 
       const result = await dashboardService.getAttention();
@@ -161,9 +161,9 @@ describe('dashboardService', () => {
     test('dibatasi oleh setting dashboard_upcoming_pm_limit dari settingsService', async () => {
       mock.method(settingsService, 'getSetting', async () => 2);
       mock.method(pmPartService, 'getAllComputedMetrics', async () => [
-        part({ part_name: 'A', status: 'DANGER', remaining_shot: 1 }),
-        part({ part_name: 'B', status: 'DANGER', remaining_shot: 2 }),
-        part({ part_name: 'C', status: 'DANGER', remaining_shot: 3 }),
+        part({ part_name: 'A', status: 'PM_SO', remaining_shot: 1 }),
+        part({ part_name: 'B', status: 'PM_SO', remaining_shot: 2 }),
+        part({ part_name: 'C', status: 'PM_SO', remaining_shot: 3 }),
       ]);
 
       const result = await dashboardService.getAttention();
@@ -172,7 +172,7 @@ describe('dashboardService', () => {
 
     test('setting kosong (null/undefined dari DB) -> fallback default limit 10, bukan crash/limit 0', async () => {
       mock.method(settingsService, 'getSetting', async () => null);
-      const parts = Array.from({ length: 15 }, (_, i) => part({ part_name: `P${i}`, status: 'DANGER', remaining_shot: i }));
+      const parts = Array.from({ length: 15 }, (_, i) => part({ part_name: `P${i}`, status: 'PM_SO', remaining_shot: i }));
       mock.method(pmPartService, 'getAllComputedMetrics', async () => parts);
 
       const result = await dashboardService.getAttention();
@@ -309,19 +309,19 @@ describe('dashboardService', () => {
     test('per_line diurutkan DANGER terbanyak dulu, lalu WARNING terbanyak (bukan alfabetis)', async () => {
       mock.method(pmPartService, 'getAllComputedMetrics', async () => [
         part({ line_name: 'Z-Line', status: 'OK' }),
-        part({ line_name: 'A-Line', status: 'DANGER' }),
-        part({ line_name: 'A-Line', status: 'DANGER' }),
-        part({ line_name: 'M-Line', status: 'WARNING' }),
+        part({ line_name: 'A-Line', status: 'PM_SO' }),
+        part({ line_name: 'A-Line', status: 'PM_SO' }),
+        part({ line_name: 'M-Line', status: 'MONITOR' }),
       ]);
 
       const result = await dashboardService.getPartSummary();
 
       assert.equal(result.per_line[0].line_name, 'A-Line');
-      assert.equal(result.per_line[0].DANGER, 2);
+      assert.equal(result.per_line[0].PM_SO, 2);
     });
 
     test('top_attention maksimal 10 item meski part DANGER/WARNING lebih banyak', async () => {
-      const parts = Array.from({ length: 20 }, (_, i) => part({ part_name: `P${i}`, status: 'DANGER', remaining_shot: i }));
+      const parts = Array.from({ length: 20 }, (_, i) => part({ part_name: `P${i}`, status: 'PM_SO', remaining_shot: i }));
       mock.method(pmPartService, 'getAllComputedMetrics', async () => parts);
 
       const result = await dashboardService.getPartSummary();

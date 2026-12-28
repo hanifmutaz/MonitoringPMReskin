@@ -10,7 +10,7 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/id';
 import {
   Wrench, Package, ShieldAlert, AlertTriangle, CheckCircle2, CalendarClock, Boxes, Target,
-  ClipboardList, Clock, Settings, CalendarDays, Info, WifiOff, Maximize, Minimize, ArrowLeft, SprayCan,
+  ClipboardList, Clock, Settings, CalendarDays, Info, WifiOff, Maximize, Minimize, ArrowLeft, SprayCan, Eye
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -37,14 +37,15 @@ const PRIORITY_TONE = {
   overdue: { row: 'bg-overdue-dim', text: 'text-overdue' },
   danger: { row: 'bg-danger-dim', text: 'text-danger' },
   warn: { row: 'bg-warn-dim', text: 'text-warn' },
+  so: { row: 'bg-so-dim', text: 'text-so' },
   muted: { row: 'bg-[var(--panel-2)]', text: 'text-muted-foreground' },
 };
 const PRIORITY_KIND_EDGE = { idle: 'border-l-4 border-[#64748b]' };
-const WORST = { OVERDUE: -1, DANGER: 0, WARNING: 1, OK: 2 };
-const TONE = { OK: 'text-ok', WARNING: 'text-warn', DANGER: 'text-danger', OVERDUE: 'text-overdue' };
-const PILL = { OK: 'bg-ok text-black', WARNING: 'bg-warn text-black', DANGER: 'bg-danger text-white', OVERDUE: 'bg-overdue text-white' };
-// Label status SERAGAM di semua tabel: OK / Warning / Danger / Overdue (Overdue = poin Line sudah lewat cap).
-const STATUS_LABEL = { OK: 'OK', WARNING: 'Warning', DANGER: 'Danger', OVERDUE: 'Overdue' };
+const WORST = { OVERDUE: -1, DANGER: 0, PM_DUE: 0, PM_SO: 0.5, WARNING: 1, MONITOR: 1, OK: 2 };
+const TONE = { OK: 'text-ok', WARNING: 'text-warn', DANGER: 'text-danger', OVERDUE: 'text-overdue', MONITOR: 'text-monitor', PM_SO: 'text-so', PM_DUE: 'text-danger' };
+const PILL = { OK: 'bg-ok text-black', WARNING: 'bg-warn text-black', DANGER: 'bg-danger text-white', OVERDUE: 'bg-overdue text-white', MONITOR: 'bg-monitor text-black', PM_SO: 'bg-so text-black', PM_DUE: 'bg-danger text-white' };
+// Line: Normal / PM Upcoming / PM Due / Overdue. Part: Normal / Monitor / PM SO / PM Due (Overdue = poin Line sudah lewat cap).
+const STATUS_LABEL = { OK: 'Normal', WARNING: 'PM Upcoming', DANGER: 'PM Due', OVERDUE: 'Overdue', MONITOR: 'Monitor', PM_SO: 'PM SO', PM_DUE: 'PM Due' };
 // Warna jenis PM sengaja BEDA dari warna status (merah/oranye/hijau) dan saling
 // berjauhan hue-nya (magenta vs cyan) biar kebaca jelas dari jauh di TV.
 const TAG_TONE = { M: 'text-[#e040fb]', W: 'text-[#00bcd4]', P: 'text-[#94a3b8]' };
@@ -288,8 +289,8 @@ function TvDashboardPage() {
       key: `l-${r.key}`, kind: 'pm', title: r.line, sub: `PM ${r.jenis}`, info: r.hariIni && r.sisa > 0 ? `PM hari ini (sisa ${r.sisa})` : sisaLabel(r.sisa),
       tone: r.status === 'OVERDUE' ? 'overdue' : r.status === 'DANGER' ? 'danger' : 'warn',
     })),
-    ...(pd?.top_attention ?? []).filter((p) => p.status === 'DANGER').map((p) => ({
-      key: `p-${p.part_id}`, kind: 'part', title: p.line_name, sub: [p.drawing_no, p.part_name].filter(Boolean).join(' • '), info: `Sisa ${num(p.remaining_shot)} shot`, tone: 'danger',
+    ...(pd?.top_attention ?? []).filter((p) => p.status === 'PM_DUE' || p.status === 'PM_SO').map((p) => ({
+      key: `p-${p.part_id}`, kind: 'part', title: p.line_name, sub: [p.drawing_no, p.part_name].filter(Boolean).join(' • '), info: `Sisa ${num(p.remaining_shot)} shot`, tone: p.status === 'PM_DUE' ? 'danger' : 'so',
     })),
   ];
   // Line tidak running (>= idle_min_days di Settings): hanya yang cleaning-nya SUDAH jatuh tempo (hari ini/telat)
@@ -322,9 +323,10 @@ function TvDashboardPage() {
 
   const kpis = [
     { key: 'total', icon: <Package size={30} />, label: 'Total Part Monitoring', value: num(pd?.total_parts), cls: 'bg-[var(--accent-dim)] text-[var(--accent)]' },
-    { key: 'danger', icon: <ShieldAlert size={30} />, label: 'Danger Part', value: num(pd?.status_danger), cls: 'bg-danger-dim text-danger' },
-    { key: 'warn', icon: <AlertTriangle size={30} />, label: 'Warning Part', value: num(pd?.status_warning), cls: 'bg-warn-dim text-warn' },
-    { key: 'ok', icon: <CheckCircle2 size={30} />, label: 'OK Part', value: num(pd?.status_ok), cls: 'bg-ok-dim text-ok' },
+    { key: 'due', icon: <ShieldAlert size={30} />, label: 'PM Due Part', value: num(pd?.status_due), cls: 'bg-danger-dim text-danger' },
+    { key: 'so', icon: <AlertTriangle size={30} />, label: 'PM SO Part', value: num(pd?.status_so), cls: 'bg-so-dim text-so' },
+    { key: 'monitor', icon: <Eye size={30} />, label: 'Monitor Part', value: num(pd?.status_monitor), cls: 'bg-monitor-dim text-monitor' },
+    { key: 'ok', icon: <CheckCircle2 size={30} />, label: 'Normal Part', value: num(pd?.status_ok), cls: 'bg-ok-dim text-ok' },
     { key: 'line', icon: <CalendarClock size={30} />, label: 'Line Perlu PM', sub: '(7 Hari)', value: num(lineUpcoming), cls: 'bg-[rgba(139,92,246,0.14)] text-[#8b5cf6]' },
     ...(canSeeInventory
       ? [{ key: 'inv', icon: <Boxes size={30} />, label: 'Inventory Need Order', value: num(needOrder ?? 0), cls: 'bg-[rgba(6,182,212,0.14)] text-[#06b6d4]' }]
@@ -561,9 +563,11 @@ function TvDashboardPage() {
                 <div><span className={`inline-block w-8 font-semibold ${TAG_TONE.W}`}>(W)</span> PM Weekly</div>
                 <div><span className={`inline-block w-8 font-semibold ${TAG_TONE.P}`}>(P)</span> PM Part</div>
                 <div className="mt-1 flex flex-col gap-1">
-                  <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-danger" /> Danger: segera dilakukan</div>
-                  <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-warn" /> Warning: perlu perhatian</div>
-                  <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-ok" /> OK: normal / aman</div>
+                  <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-danger" /> PM Due: sudah mencapai batas PM</div>
+                  <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-so" /> PM SO: part segera perlu PM</div>
+                  <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-monitor" /> Monitor: sisa shot mendekati batas</div>
+                  <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-warn" /> PM Upcoming: jadwal PM mendekat</div>
+                  <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm bg-ok" /> Normal: masih aman</div>
                 </div>
               </div>
             </Panel>

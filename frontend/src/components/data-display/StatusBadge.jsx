@@ -37,9 +37,14 @@
 import { useEffect, useRef, useState } from 'react';
 
 const CONFIG = {
-  OK: { label: 'OK', bg: 'bg-ok-dim', text: 'text-ok', dot: 'bg-ok' },
-  WARNING: { label: 'Warning', bg: 'bg-warn-dim', text: 'text-warn', dot: 'bg-warn' },
-  DANGER: { label: 'Danger', bg: 'bg-danger-dim', text: 'text-danger', dot: 'bg-danger' },
+  OK: { label: 'Normal', bg: 'bg-ok-dim', text: 'text-ok', dot: 'bg-ok' },
+  // PM Monthly & Weekly
+  WARNING: { label: 'PM Upcoming', bg: 'bg-warn-dim', text: 'text-warn', dot: 'bg-warn' },
+  DANGER: { label: 'PM Due', bg: 'bg-danger-dim', text: 'text-danger', dot: 'bg-danger' },
+  // PM Part (sisa shot)
+  MONITOR: { label: 'Monitor', bg: 'bg-monitor-dim', text: 'text-monitor', dot: 'bg-monitor' },
+  PM_SO: { label: 'PM SO', bg: 'bg-so-dim', text: 'text-so', dot: 'bg-so' },
+  PM_DUE: { label: 'PM Due', bg: 'bg-danger-dim', text: 'text-danger', dot: 'bg-danger' },
   // Poin Line sudah melewati cap (sisa hari negatif).
   OVERDUE: { label: 'Overdue', bg: 'bg-overdue-dim', text: 'text-overdue', dot: 'bg-overdue' },
 };
@@ -54,7 +59,7 @@ function StatusBadge({ status }) {
   const [flashKey, setFlashKey] = useState(0);
 
   useEffect(() => {
-    if (prevRef.current !== normalized && (normalized === 'DANGER' || normalized === 'OVERDUE')) {
+    if (prevRef.current !== normalized && ['DANGER', 'PM_DUE', 'OVERDUE'].includes(normalized)) {
       setFlashKey((k) => k + 1);
     }
     prevRef.current = normalized;
