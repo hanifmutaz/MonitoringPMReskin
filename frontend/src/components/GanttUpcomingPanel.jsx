@@ -8,6 +8,8 @@
 // tone default (netral): "gak ada jadwal 7 hari" itu informasional, bukan
 // baik/buruk.
 import dayjs from 'dayjs';
+import { useWorkCalendar } from '../hooks/useWorkCalendar';
+import { nextWorkDays } from '../utils/workDays';
 import 'dayjs/locale/id';
 import { CalendarCheck } from 'lucide-react';
 import { EmptyState } from './ui/empty-state';
@@ -15,11 +17,8 @@ dayjs.locale('id');
 
 const DAYS_AHEAD = 7;
 
-function buildColumns() {
-  return Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => {
-    const d = dayjs().add(i, 'day');
-    return { key: d.format('YYYY-MM-DD'), label: d.format('ddd D') };
-  });
+function buildColumns(holidays) {
+  return nextWorkDays(DAYS_AHEAD + 1, holidays).map((d) => ({ key: d.format('YYYY-MM-DD'), label: d.format('ddd D') }));
 }
 
 function groupByLine(items) {
@@ -36,7 +35,8 @@ const STATUS_CLASS = { OK: 'bg-ok', WARNING: 'bg-warn', DANGER: 'bg-danger', OVE
 const STATUS_NAME = { OK: 'Normal', WARNING: 'PM Upcoming', DANGER: 'PM Due', OVERDUE: 'Overdue', MONITOR: 'Monitor', PM_SO: 'PM SO', PM_DUE: 'PM Due' };
 
 function GanttUpcomingPanel({ items = [] }) {
-  const columns = buildColumns();
+  const { holidays } = useWorkCalendar();
+  const columns = buildColumns(holidays);
   const rows = groupByLine(items);
   return (
     <div className="rounded-xl border border-border bg-card p-4.5">

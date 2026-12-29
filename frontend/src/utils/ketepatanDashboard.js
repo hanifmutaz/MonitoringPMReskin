@@ -174,6 +174,7 @@ const cell = (c) => (c ? { percentage: c.percentage ?? null, total: c.total ?? 0
 export function viewFromLocal(data) {
   return {
     source: 'local',
+    minMonth: data.start_date ? data.start_date.slice(0, 7) : null,
     month: data.month,
     year: data.year,
     isCurrent: data.is_current,

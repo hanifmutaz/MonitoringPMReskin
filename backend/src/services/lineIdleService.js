@@ -14,6 +14,7 @@ const { computeIdleStatus } = require('../utils/lineIdle');
 const { recordAudit } = require('../utils/auditLog');
 const dateUtils = require('../utils/dateUtils');
 const AppError = require('../utils/AppError');
+const workCalendarService = require('./workCalendarService');
 
 // warnDays/dangerDays = batas warna kuning/merah panel Cleaning (sisa hari cleaning), murni tampilan.
 const DEFAULTS = { enabled: true, minDays: 7, intervalDays: 60, warnDays: 14, dangerDays: 7 };
@@ -44,11 +45,11 @@ async function getIdleLines() {
   const cfg = await getIdleConfig();
   if (!cfg.enabled) return { config: cfg, items: [] };
 
-  const rows = await lineIdleQueries.findLineActivity();
+  const [rows, holidays] = await Promise.all([lineIdleQueries.findLineActivity(), workCalendarService.getHolidaySet()]);
   const todayStr = dateUtils.todayString();
   const items = [];
   for (const row of rows) {
-    const status = computeIdleStatus(row, cfg, todayStr);
+    const status = computeIdleStatus(row, cfg, todayStr, holidays);
     if (!status.is_idle) continue;
     items.push({ line_id: row.line_id, line_name: row.line_name, ...status });
   }

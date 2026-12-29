@@ -7,6 +7,8 @@ const settingsService = require('./settingsService');
 const dateUtils = require('../utils/dateUtils');
 const ketepatanPeriod = require('../utils/ketepatanPeriod');
 const lineIdleService = require('./lineIdleService');
+const workCalendarService = require('./workCalendarService');
+const { nextWorkDay, addWorkDays } = require('../utils/workCalendar');
 
 const DASHBOARD_CACHE_TTL_MS = 5000;
 const cache = new Map();
@@ -30,6 +32,10 @@ function getCachedPartMetrics() {
 
 function getCachedLineStatuses() {
   return getCached('lineStatuses', () => pmLineService.getPmLineStatus({}));
+}
+
+function clearCache() {
+  cache.clear();
 }
 
 // OVERDUE = poin Line sudah melewati cap (hanya muncul di status Line Monthly/Weekly).
@@ -57,9 +63,11 @@ async function getKetepatanTrend(months = KETEPATAN_TREND_MONTHS) {
     pmLineHistoryService.getKetepatanMonthlyTrend(months),
   ]);
 
+  const firstMonth = ketepatanPeriod.startMonthOf(await settingsService.getSetting('ketepatan_start_date'));
   const result = [];
   for (let offset = -(months - 1); offset <= 0; offset += 1) {
     const month = dateUtils.monthKey(offset);
+    if (firstMonth && month < firstMonth) continue;
     const part = partTrend.get(month) || EMPTY_KETEPATAN;
     const line = lineTrend.get(month) || { monthly: EMPTY_KETEPATAN, weekly: EMPTY_KETEPATAN };
     result.push({
@@ -179,18 +187,20 @@ async function getAttention() {
 
 const UPCOMING_WINDOW_DAYS = 7; // sesuai 05_UI_UX_SPECIFICATION.md §4.5 (Gantt Timeline 7 hari ke depan)
 
-function withinUpcomingWindow(dateStr) {
+// Jendela jadwal = hari kerja pertama mulai hari ini + 7 HARI KERJA berikutnya.
+function withinUpcomingWindow(dateStr, holidays) {
   if (!dateStr) return false;
   const todayStr = dateUtils.todayString();
-  const windowEndStr = dateUtils.addDaysToToday(UPCOMING_WINDOW_DAYS);
+  const windowEndStr = addWorkDays(nextWorkDay(todayStr, holidays), UPCOMING_WINDOW_DAYS, holidays);
   return dateStr >= todayStr && dateStr <= windowEndStr;
 }
 
 async function getUpcoming() {
-  const [partMetrics, lineStatuses, idleLineNames] = await Promise.all([
+  const [partMetrics, lineStatuses, idleLineNames, holidays] = await Promise.all([
     getCachedPartMetrics(),
     getCachedLineStatuses(),
     lineIdleService.getIdleLineNameSet(),
+    workCalendarService.getHolidaySet(),
   ]);
 
   const items = [];
@@ -200,7 +210,7 @@ async function getUpcoming() {
   // "Line Terlambat" (lateLineService), jadi tidak hilang dari pantauan.
   for (const p of partMetrics) {
     if (idleLineNames.has(p.line_name)) continue;
-    if (withinUpcomingWindow(p.estimated_pm_date)) {
+    if (withinUpcomingWindow(p.estimated_pm_date, holidays)) {
       items.push({
         type: 'PM_PART',
         line_name: p.line_name,
@@ -216,8 +226,8 @@ async function getUpcoming() {
     if (l.sisa_hari_monthly !== null) {
       // estimasi_pm_monthly sudah dibulatkan KE BAWAH (PM hanya bisa di jeda antar-shift),
       // jadi sisa 0,5 hari -> hari ini, bukan besok. Fallback hitung sendiri kalau tidak ada.
-      const estDate = l.estimasi_pm_monthly || dateUtils.addDaysToToday(Math.floor(Math.max(l.sisa_hari_monthly, 0)));
-      if (withinUpcomingWindow(estDate)) {
+      const estDate = l.estimasi_pm_monthly || addWorkDays(dateUtils.todayString(), Math.floor(Math.max(l.sisa_hari_monthly, 0)), holidays);
+      if (withinUpcomingWindow(estDate, holidays)) {
         items.push({
           type: 'PM_LINE_MONTHLY',
           line_name: l.line_name,
@@ -229,8 +239,8 @@ async function getUpcoming() {
       }
     }
     if (l.sisa_hari_weekly !== null) {
-      const estDate = l.estimasi_pm_weekly || dateUtils.addDaysToToday(Math.floor(Math.max(l.sisa_hari_weekly, 0)));
-      if (withinUpcomingWindow(estDate)) {
+      const estDate = l.estimasi_pm_weekly || addWorkDays(dateUtils.todayString(), Math.floor(Math.max(l.sisa_hari_weekly, 0)), holidays);
+      if (withinUpcomingWindow(estDate, holidays)) {
         items.push({
           type: 'PM_LINE_WEEKLY',
           line_name: l.line_name,
@@ -428,8 +438,9 @@ async function getKetepatanDashboard({ month } = {}) {
       monthly: sumKetepatanCells(ytd.map((r) => r.monthly)),
       weekly: sumKetepatanCells(ytd.map((r) => r.weekly)),
     },
-    by_month: byMonth,
-    trend: trendKeys.map((m) => rowForMonth(m, partTrend, lineTrend)),
+    // Bulan sebelum ketepatan_start_date tidak dikirim sama sekali (tidak ditampilkan di chart).
+    by_month: byMonth.filter((r) => !startDate || r.month >= startDate.slice(0, 7)),
+    trend: trendKeys.filter((m) => !startDate || m >= startDate.slice(0, 7)).map((m) => rowForMonth(m, partTrend, lineTrend)),
     below_target: { bulan: belowMonth.items, tahun: belowYear.items },
   };
 }
@@ -462,6 +473,7 @@ async function getKetepatanWeekly({ month } = {}) {
     month: selected,
     current_month: currentMonth,
     before_start: ketepatanPeriod.isBeforeStartDate(ketepatanPeriod.monthEnd(selected), startDate),
+    start_date: startDate,
     by_week: byWeek,
   };
 }
@@ -535,6 +547,7 @@ async function getLineSummary() {
 }
 
 module.exports = {
+  clearCache,
   getCachedPartMetrics,
   getCachedLineStatuses,
   getSummary,

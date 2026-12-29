@@ -109,7 +109,13 @@ function isBeforeStartDate(rangeTo, startDate) {
   return rangeTo < startDate;
 }
 
+/** Key bulan 'YYYY-MM' dari ketepatan_start_date; null kalau kosong/tidak valid. */
+function startMonthOf(startDate) {
+  return typeof startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? startDate.slice(0, 7) : null;
+}
+
 module.exports = {
+  startMonthOf,
   isValidMonthKey,
   addMonths,
   monthStart,

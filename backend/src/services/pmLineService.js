@@ -38,6 +38,8 @@ const pmLineHistoryService = require('./pmLineHistoryService');
 const dateUtils = require('../utils/dateUtils');
 const AppError = require('../utils/AppError');
 const { buildPmSchedule } = require('../utils/pmSchedule');
+const { addWorkDays } = require('../utils/workCalendar');
+const workCalendarService = require('./workCalendarService');
 const db = require('../config/db');
 const { recordAudit } = require('../utils/auditLog');
 const pmMonthlyAccrualService = require('./pmMonthlyAccrualService');
@@ -56,6 +58,7 @@ async function getThresholds() {
     'pm_today_point_threshold',
   ]);
   return {
+    holidays: await workCalendarService.getHolidaySet(),
     monthlyCap: s.pm_monthly_point_cap,
     monthlyDangerDays: s.pm_monthly_danger_days,
     monthlyWarningDays: s.pm_monthly_warning_days,
@@ -92,7 +95,7 @@ function round1(n) {
  * terakhir yang dihitung dan sekarang masih sebelum jam batas, PM yang disubmit
  * sekarang dinilai TEPAT WAKTU -> ditampilkan sebagai jatuh tempo (0), bukan telat.
  */
-function computeCycle({ lastDate, cappedPoints, raw, rawPrev, cap, dangerDays, warningDays, cutoffTime, nowHHMM, todayThreshold = 0.5 }) {
+function computeCycle({ lastDate, cappedPoints, raw, rawPrev, cap, dangerDays, warningDays, cutoffTime, nowHHMM, todayThreshold = 0.5, holidays }) {
   if (!lastDate) {
     return { sisaHari: null, status: 'DANGER', toleransi: false, estimasi: null, perluHariIni: false };
   }
@@ -111,12 +114,13 @@ function computeCycle({ lastDate, cappedPoints, raw, rawPrev, cap, dangerDays, w
     // Belum overdue tapi sisa poin <= batas (default 0,5) -> PM harus hari ini.
     perluHariIni: sisaHari >= 0 && sisaHari <= todayThreshold,
     toleransi,
-    // Estimasi tanggal PM = hari ini + FLOOR(sisa hari) (sudah lewat/hari ini -> hari ini).
+    // Estimasi tanggal PM = hari ini + FLOOR(sisa hari) HARI KERJA (Kalender Kerja; sudah lewat/hari ini -> hari ini,
+    // atau hari kerja berikutnya kalau hari ini libur).
     // Dibulatkan ke BAWAH karena PM hanya bisa dilakukan di jeda antar-shift, dan 1 hari
     // penuh Line running = +1 poin. Kalau sisa < 1 hari (mis. poin 6,5 dari cap 7), jendela
     // PM berikutnya sudah akan melewati cap -> PM harus dimajukan ke hari ini.
     // Asumsi Line running penuh tiap hari; Line yang sering libur akan lebih mundur.
-    estimasi: dateUtils.addDaysToToday(Math.floor(Math.max(sisaHari, 0))),
+    estimasi: addWorkDays(dateUtils.todayString(), Math.floor(Math.max(sisaHari, 0)), holidays),
   };
 }
 
@@ -135,6 +139,7 @@ function computeLineStatus(row, thresholds, nowHHMM = dateUtils.nowTimeString())
     cutoffTime: thresholds.cutoffTime,
     nowHHMM,
     todayThreshold: thresholds.todayThreshold,
+    holidays: thresholds.holidays,
   });
   const monthly = computeCycle({
     lastDate: row.tgl_pm_monthly_terakhir,
@@ -147,6 +152,7 @@ function computeLineStatus(row, thresholds, nowHHMM = dateUtils.nowTimeString())
     cutoffTime: thresholds.cutoffTime,
     nowHHMM,
     todayThreshold: thresholds.todayThreshold,
+    holidays: thresholds.holidays,
   });
 
   const rawOrCapped = (raw, capped) => (raw === null || raw === undefined ? capped : round1(Number(raw)));
@@ -291,6 +297,7 @@ async function getPmSchedule({ days = 30, jenis } = {}) {
     weeklyCap: thresholds.weeklyTotalDays,
     idleLineNames,
     jenis,
+    holidays: thresholds.holidays,
   });
 }
 

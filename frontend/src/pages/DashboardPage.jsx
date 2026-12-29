@@ -181,6 +181,7 @@ function DashboardPage() {
           <KetepatanPeriodPicker
             month={view?.month}
             currentMonth={view?.currentMonth}
+            minMonth={view?.minMonth}
             onChange={handlePeriodChange}
             busy={localKetepatan.isFetching && localKetepatan.isPlaceholderData}
           />
@@ -263,7 +264,7 @@ function DashboardPage() {
       {/* Breakdown PM Weekly per minggu (filter bulan sendiri di dalam card) + tren 6 bulan */}
       {view && (
         <div className={`grid grid-cols-1 gap-5 ${!isRemoteView ? 'xl:grid-cols-2' : ''} ${dim}`}>
-          {!isRemoteView && view.currentMonth && <KetepatanWeeklyPanel currentMonth={view.currentMonth} />}
+          {!isRemoteView && view.currentMonth && <KetepatanWeeklyPanel currentMonth={view.currentMonth} minMonth={view.minMonth} />}
           <KetepatanTrendPanel data={view.trend} currentMonth={view.currentMonth} selectedMonth={view.month} />
         </div>
       )}

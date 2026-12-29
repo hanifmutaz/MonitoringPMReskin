@@ -12,6 +12,7 @@ import 'dayjs/locale/id';
 import { AlertTriangle, CalendarDays, Info, List } from 'lucide-react';
 import { usePageHeader } from '../contexts/PageHeaderContext';
 import { usePmLineSchedule } from '../hooks/usePmLineStatus';
+import { useWorkCalendar } from '../hooks/useWorkCalendar';
 import { Card, CardHeader, CardTitle } from '../components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Input } from '../components/ui/input';
@@ -86,6 +87,7 @@ function Legend() {
 }
 
 function CalendarView({ start, end, byDate, selected, onSelect, showJenis, todayStr }) {
+  const { holidays } = useWorkCalendar();
   // Grid mulai Senin sebelum/tepat `start`, berakhir Minggu setelah/tepat `end`.
   const first = dayjs(start);
   const gridStart = first.subtract((first.day() + 6) % 7, 'day');
@@ -126,6 +128,7 @@ function CalendarView({ start, end, byDate, selected, onSelect, showJenis, today
                   {d.date()}
                   {showMonth && !isToday ? ` ${d.locale('id').format('MMM')}` : ''}
                 </span>
+                {holidays.has(key) && <span className="text-[10px] font-semibold text-danger" title={holidays.get(key) || 'Libur'}>Libur</span>}
                 {items.length > 0 && <span className="text-[10px] tabular-nums text-[var(--text-faint)]">{items.length}</span>}
               </div>
               {items.slice(0, MAX_CHIPS).map((it) => (

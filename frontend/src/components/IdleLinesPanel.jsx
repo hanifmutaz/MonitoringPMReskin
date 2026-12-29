@@ -60,7 +60,7 @@ function IdleLinesPanel({ data, isLoading }) {
       </CardHeader>
       <p className="-mt-2 mb-3 text-xs text-muted-foreground">
         {config.enabled
-          ? `Tanpa output minimal ${config.minDays} hari. Tidak masuk Jadwal PM 7 Hari ke Depan. Wajib cleaning setiap ${config.intervalDays} hari dari cleaning terakhir.`
+          ? `Tanpa output minimal ${config.minDays} hari kerja. Tidak masuk Jadwal PM 7 Hari ke Depan. Wajib cleaning setiap ${config.intervalDays} hari dari cleaning terakhir.`
           : 'Deteksi Line tidak running dinonaktifkan di Settings.'}
       </p>
 

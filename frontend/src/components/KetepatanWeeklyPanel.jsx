@@ -17,8 +17,9 @@ import { monthLabel, shiftMonth, weekRangeLabel } from '../utils/ketepatanDashbo
 const MONTH_OPTIONS = 12; // 12 bulan terakhir, bulan ini paling atas
 
 /** Filter bulan ringkas: [<] [Nov 2026 v] [>]. <select> native seperti KetepatanPeriodPicker (aksesibel, ringan). */
-export function WeeklyMonthFilter({ month, currentMonth, onChange }) {
-  const options = Array.from({ length: MONTH_OPTIONS }, (_, i) => shiftMonth(currentMonth, -i));
+export function WeeklyMonthFilter({ month, currentMonth, minMonth = null, onChange }) {
+  const options = Array.from({ length: MONTH_OPTIONS }, (_, i) => shiftMonth(currentMonth, -i))
+    .filter((m) => !minMonth || m >= minMonth);
   if (!options.includes(month)) options.push(month);
   const oldest = options[options.length - 1];
   return (
@@ -44,14 +45,14 @@ export function WeeklyMonthFilter({ month, currentMonth, onChange }) {
 }
 
 /** @param {{currentMonth: string}} props currentMonth 'YYYY-MM' (bulan berjalan, dari backend) */
-function KetepatanWeeklyPanel({ currentMonth }) {
+function KetepatanWeeklyPanel({ currentMonth, minMonth }) {
   const [picked, setPicked] = useState(null); // null = bulan berjalan (auto-refresh)
   const month = picked ?? currentMonth;
   const query = useDashboardKetepatanWeekly(picked ?? undefined);
   const { data } = query;
 
   const handleChange = (next) => setPicked(next === currentMonth ? null : next);
-  const filter = <WeeklyMonthFilter month={month} currentMonth={currentMonth} onChange={handleChange} />;
+  const filter = <WeeklyMonthFilter month={month} currentMonth={currentMonth} minMonth={minMonth} onChange={handleChange} />;
   const title = `Ketepatan PM Weekly per Minggu (${monthLabel(month)})`;
 
   if (!data && query.isError) {

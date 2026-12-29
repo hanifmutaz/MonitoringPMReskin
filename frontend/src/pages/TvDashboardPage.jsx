@@ -6,6 +6,8 @@
 // Topbar (route /tv). Ukuran & jumlah baris dibatasi supaya tidak kepotong.
 import { Fragment, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useWorkCalendar } from '../hooks/useWorkCalendar';
+import { nextWorkDays, workDaysUntil } from '../utils/workDays';
 import dayjs from 'dayjs';
 import 'dayjs/locale/id';
 import {
@@ -82,8 +84,6 @@ function useScaleToScreen() {
   }, []);
 }
 
-const dayDiff = (date) => dayjs(date).startOf('day').diff(dayjs().startOf('day'), 'day');
-
 function sisaLabel(n) {
   if (n === null || n === undefined) return '-';
   if (n < 0) return `Lewat ${-n} hari`;
@@ -110,7 +110,7 @@ function overallCompliance(s) {
 }
 
 // Gabungan line-summary.attention (yang non-OK) + upcoming (jadwal 7 hari), 1 baris per Line+Jenis.
-function buildNextActions(attention, upcoming) {
+function buildNextActions(attention, upcoming, holidays) {
   const map = new Map();
   const put = (line, jenis, sisa, status, hariIni = false) => {
     if (sisa === null || sisa === undefined) return;
@@ -122,8 +122,8 @@ function buildNextActions(attention, upcoming) {
     put(l.line_name, 'Weekly', l.sisa_hari_weekly, l.status_weekly, l.perlu_pm_hari_ini_weekly);
   }
   for (const u of upcoming) {
-    if (u.type === 'PM_LINE_MONTHLY') put(u.line_name, 'Monthly', dayDiff(u.estimated_date), u.status, u.perlu_pm_hari_ini);
-    if (u.type === 'PM_LINE_WEEKLY') put(u.line_name, 'Weekly', dayDiff(u.estimated_date), u.status, u.perlu_pm_hari_ini);
+    if (u.type === 'PM_LINE_MONTHLY') put(u.line_name, 'Monthly', workDaysUntil(u.estimated_date, holidays), u.status, u.perlu_pm_hari_ini);
+    if (u.type === 'PM_LINE_WEEKLY') put(u.line_name, 'Weekly', workDaysUntil(u.estimated_date, holidays), u.status, u.perlu_pm_hari_ini);
   }
   return [...map.values()].sort((a, b) => a.sisa - b.sisa || WORST[a.status] - WORST[b.status]);
 }
@@ -262,6 +262,7 @@ function TvDashboardPage() {
   // Line yang baris ketepatannya sedang dibuka (modal detail telat + alasan).
   const [ketepatanDetail, setKetepatanDetail] = useState(null);
 
+  const { holidays } = useWorkCalendar();
   const sync = syncQ.data;
   const ld = line.data;
   const pd = part.data;
@@ -271,7 +272,7 @@ function TvDashboardPage() {
 
   // Sisa shot paling sedikit (semua status). Fallback ke top_attention kalau backend belum update.
   const topParts = (pd?.top_lowest_shot ?? pd?.top_attention ?? []).slice(0, rows);
-  const nextActions = buildNextActions(ld?.attention ?? [], upcoming);
+  const nextActions = buildNextActions(ld?.attention ?? [], upcoming, holidays);
   const nextRows = nextActions.slice(0, rows);
 
   const lineUpcoming = new Set(upcoming.filter((u) => u.type !== 'PM_PART').map((u) => u.line_name)).size;
@@ -306,8 +307,8 @@ function TvDashboardPage() {
     core: coreRows, idle: idleRows, slots: PRIORITY_SLOTS,
   });
 
-  const dayCols = Array.from({ length: 8 }, (_, i) => {
-    const d = dayjs().add(i, 'day');
+  // Kolom jadwal hanya HARI KERJA (Kalender Kerja): tanggal libur dilewati.
+  const dayCols = nextWorkDays(8, holidays).map((d) => {
     const iso = d.format('YYYY-MM-DD');
     const seen = new Map();
     for (const u of upcoming) {
@@ -327,7 +328,7 @@ function TvDashboardPage() {
     { key: 'so', icon: <AlertTriangle size={30} />, label: 'PM SO Part', value: num(pd?.status_so), cls: 'bg-so-dim text-so' },
     { key: 'monitor', icon: <Eye size={30} />, label: 'Monitor Part', value: num(pd?.status_monitor), cls: 'bg-monitor-dim text-monitor' },
     { key: 'ok', icon: <CheckCircle2 size={30} />, label: 'Normal Part', value: num(pd?.status_ok), cls: 'bg-ok-dim text-ok' },
-    { key: 'line', icon: <CalendarClock size={30} />, label: 'Line Perlu PM', sub: '(7 Hari)', value: num(lineUpcoming), cls: 'bg-[rgba(139,92,246,0.14)] text-[#8b5cf6]' },
+    { key: 'line', icon: <CalendarClock size={30} />, label: 'Line Perlu PM', sub: '(7 Hari Kerja)', value: num(lineUpcoming), cls: 'bg-[rgba(139,92,246,0.14)] text-[#8b5cf6]' },
     ...(canSeeInventory
       ? [{ key: 'inv', icon: <Boxes size={30} />, label: 'Inventory Need Order', value: num(needOrder ?? 0), cls: 'bg-[rgba(6,182,212,0.14)] text-[#06b6d4]' }]
       : []),
@@ -525,7 +526,7 @@ function TvDashboardPage() {
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)_15rem] gap-3">
-            <Panel icon={<CalendarDays size={22} />} title="Jadwal PM 7 Hari Ke Depan" aside="(Berdasarkan Tanggal Due)">
+            <Panel icon={<CalendarDays size={22} />} title="Jadwal PM 7 Hari Kerja Ke Depan" aside="(Berdasarkan Tanggal Due)">
               <div className="grid grid-cols-8 gap-2">
                 {dayCols.map((c) => (
                   <div key={c.key} className="flex min-h-[8.25rem] min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-[var(--panel-2)]">

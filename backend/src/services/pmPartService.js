@@ -25,6 +25,8 @@ const settingsService = require('./settingsService');
 const pmPartHistoryService = require('./pmPartHistoryService');
 const dateUtils = require('../utils/dateUtils');
 const AppError = require('../utils/AppError');
+const { nextWorkDay } = require('../utils/workCalendar');
+const workCalendarService = require('./workCalendarService');
 
 function computeMetrics(row, thresholds) {
   const targetShot = Number(row.target_shot);
@@ -59,6 +61,9 @@ function computeMetrics(row, thresholds) {
     estimatedPmDate = estimatedPmDate || dateUtils.todayString();
   }
 
+  // Estimasi tidak boleh jatuh di hari libur: geser ke hari kerja berikutnya (tidak ada produksi saat libur).
+  if (estimatedPmDate) estimatedPmDate = nextWorkDay(estimatedPmDate, thresholds.holidays);
+
   const wearPercentage = targetShot > 0 ? Math.round((counter / targetShot) * 100) : 0;
 
   return {
@@ -92,6 +97,7 @@ function computeMetrics(row, thresholds) {
 async function getThresholds() {
   const settings = await settingsService.getSettings(['pm_part_danger_multiplier', 'pm_part_warning_multiplier']);
   return {
+    holidays: await workCalendarService.getHolidaySet(),
     danger: settings.pm_part_danger_multiplier,
     warning: settings.pm_part_warning_multiplier,
   };

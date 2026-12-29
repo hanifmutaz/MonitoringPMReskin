@@ -19,6 +19,7 @@ const lineIdleQueries = require('../sql/lineIdleQueries');
 const pmLineHistoryQueries = require('../sql/pmLineHistoryQueries');
 const pmPartHistoryQueries = require('../sql/pmPartHistoryQueries');
 const { computeIdleStatus } = require('../utils/lineIdle');
+const workCalendarService = require('./workCalendarService');
 const settingsService = require('./settingsService');
 const dateUtils = require('../utils/dateUtils');
 const { clampFrom } = require('../utils/ketepatanStart');
@@ -148,7 +149,7 @@ async function getLateLineEvidence(lineId) {
 
   const todayStr = dateUtils.todayString();
   const cfg = await lineIdleService.getIdleConfig();
-  const idle = cfg.enabled ? computeIdleStatus(line, cfg, todayStr) : { is_idle: false };
+  const idle = cfg.enabled ? computeIdleStatus(line, cfg, todayStr, await workCalendarService.getHolidaySet()) : { is_idle: false };
 
   const outputFrom = dateUtils.parseDbDate(todayStr).subtract(OUTPUT_DAYS - 1, 'day').format(dateUtils.DATE_FORMAT);
   const eventsFrom = dateUtils.parseDbDate(todayStr).subtract(LATE_EVENT_DAYS, 'day').format(dateUtils.DATE_FORMAT);

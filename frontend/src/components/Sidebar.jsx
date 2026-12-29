@@ -150,6 +150,7 @@ const NAV_GROUPS = [
       // User Management & Recycle Bin adminOnly, Audit Log pakai permission
       // 'auditlog.view' - difilter per-item di bawah (canSeeItem). (Settings sudah
       // dipindah jadi group sendiri di atas.)
+      { to: '/kalender-kerja', label: 'Kalender Kerja', adminOnly: true },
       { to: '/users', label: 'User Management', adminOnly: true },
       { to: '/recycle-bin', label: 'Recycle Bin', adminOnly: true },
       { to: '/audit-log', label: 'Audit Log', permission: 'auditlog.view' },

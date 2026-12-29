@@ -6,17 +6,14 @@
 //   - kejadian PERTAMA = estimasi_pm_* (hari ini + FLOOR(sisa hari)); sudah telat -> hari ini (overdue)
 //   - kejadian BERIKUTNYA = kejadian sebelumnya + FLOOR(cap) hari, diulang sampai lewat horizon.
 //     Asumsinya sama dengan estimasi di Monitoring: Line running penuh tiap hari (1 hari = 1 poin)
-//     dan PM dikerjakan tepat di tanggal jadwal (poin reset). Line yang sering libur akan bergeser mundur.
+//     dan PM dikerjakan tepat di tanggal jadwal (poin reset). Semua hitungan memakai HARI KERJA
+//     (Kalender Kerja), jadi tanggal libur tidak pernah dapat jadwal.
 //   - Line yang belum pernah PM (tanpa tanggal terakhir) -> 'BELUM_PM', dijadwalkan hari ini.
 //   - Line tidak running (idle) tidak diproyeksikan; dikembalikan terpisah supaya tetap terlihat.
 //
 // Fungsi murni (tanpa DB/jam sistem) supaya mudah dites.
 
-function addDays(dateStr, days) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + days));
-  return dt.toISOString().slice(0, 10);
-}
+const { addDays, addWorkDays, nextWorkDay } = require('./workCalendar');
 
 const JENIS = {
   MONTHLY: { sisa: 'sisa_hari_monthly', est: 'estimasi_pm_monthly', status: 'status_monthly', last: 'tgl_pm_monthly_terakhir', label: 'PM Monthly' },
@@ -33,7 +30,7 @@ const JENIS = {
  * @param {Set<string>} [opts.idleLineNames]
  * @param {Array<'MONTHLY'|'WEEKLY'>} [opts.jenis]
  */
-function buildPmSchedule(statuses, { todayStr, days = 30, monthlyCap, weeklyCap, idleLineNames = new Set(), jenis = ['MONTHLY', 'WEEKLY'] }) {
+function buildPmSchedule(statuses, { todayStr, days = 30, monthlyCap, weeklyCap, idleLineNames = new Set(), jenis = ['MONTHLY', 'WEEKLY'], holidays = new Set() }) {
   const endStr = addDays(todayStr, days - 1);
   const caps = { MONTHLY: Math.max(1, Math.floor(Number(monthlyCap) || 0)), WEEKLY: Math.max(1, Math.floor(Number(weeklyCap) || 0)) };
   const items = [];
@@ -51,13 +48,13 @@ function buildPmSchedule(statuses, { todayStr, days = 30, monthlyCap, weeklyCap,
       let first;
       let kind;
       if (neverPm || sisa === null || sisa === undefined) {
-        first = todayStr;
+        first = nextWorkDay(todayStr, holidays);
         kind = 'BELUM_PM';
       } else if (sisa < 0) {
-        first = todayStr;
+        first = nextWorkDay(todayStr, holidays);
         kind = 'OVERDUE';
       } else {
-        first = s[f.est] && s[f.est] >= todayStr ? s[f.est] : addDays(todayStr, Math.floor(sisa));
+        first = s[f.est] && s[f.est] >= todayStr ? s[f.est] : addWorkDays(todayStr, Math.floor(sisa), holidays);
         kind = 'JADWAL';
       }
       let date = first;
@@ -76,7 +73,7 @@ function buildPmSchedule(statuses, { todayStr, days = 30, monthlyCap, weeklyCap,
           telat_hari: seq === 0 && kind === 'OVERDUE' ? Math.abs(sisa) : null,
           tgl_pm_terakhir: seq === 0 ? s[f.last] || null : null,
         });
-        date = addDays(date, caps[j]);
+        date = addWorkDays(date, caps[j], holidays); // siklus dihitung hari kerja
         seq += 1;
       }
     }

@@ -9,13 +9,14 @@
 //     Kalau Line belum pernah punya output, dipakai tanggal Line dibuat sebagai
 //     titik awal (supaya Line baru yang belum jalan tidak langsung dianggap idle
 //     sejak "selamanya", dan tetap bisa jatuh tempo cleaning-nya).
-//   - Hari tidak running = hari ini - tanggal running terakhir.
+//   - Hari tidak running = jumlah HARI KERJA setelah tanggal running terakhir s/d hari ini.
 //     Line dianggap TIDAK RUNNING kalau hari tidak running >= minDays.
 //   - Cleaning: dihitung dari cleaning terakhir; kalau belum pernah, dari hari
 //     pertama Line berhenti running (tanggal running terakhir + 1).
 //     Jatuh tempo kalau hari sejak baseline >= intervalDays.
 
 const dateUtils = require('./dateUtils');
+const { countWorkDays } = require('./workCalendar');
 
 /**
  * @param {object} row
@@ -31,7 +32,7 @@ const dateUtils = require('./dateUtils');
  *   days_to_cleaning: number|null, cleaning_required: boolean
  * }}
  */
-function computeIdleStatus(row, cfg, todayStr) {
+function computeIdleStatus(row, cfg, todayStr, holidays = new Set()) {
   const neverRan = !row.last_run_date;
   const anchor = row.last_run_date || row.created_date || null;
   if (!anchor) {
@@ -49,7 +50,8 @@ function computeIdleStatus(row, cfg, todayStr) {
     };
   }
 
-  const idleDays = Math.max(dateUtils.daysBetween(anchor, todayStr), 0);
+  // Hari libur (Kalender Kerja) tidak dihitung sebagai tidak running. Cleaning tetap hari kalender.
+  const idleDays = countWorkDays(anchor, todayStr, holidays);
   const isIdle = idleDays >= cfg.minDays;
 
   // Hari pertama tidak running: sehari setelah running terakhir.

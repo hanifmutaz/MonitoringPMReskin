@@ -12,9 +12,10 @@ import { monthLabel, shiftMonth } from '../utils/ketepatanDashboard';
 
 const MONTH_OPTIONS = 36; // 3 tahun ke belakang dari bulan ini
 
-function KetepatanPeriodPicker({ month, currentMonth, onChange, busy = false }) {
+function KetepatanPeriodPicker({ month, currentMonth, minMonth = null, onChange, busy = false }) {
   if (!month || !currentMonth) return null;
-  const options = Array.from({ length: MONTH_OPTIONS }, (_, i) => shiftMonth(currentMonth, -i));
+  const options = Array.from({ length: MONTH_OPTIONS }, (_, i) => shiftMonth(currentMonth, -i))
+    .filter((m) => !minMonth || m >= minMonth);
   if (!options.includes(month)) options.push(month); // bulan terpilih di luar rentang tetap bisa tampil
   const isCurrent = month === currentMonth;
   const canNext = month < currentMonth;
@@ -25,7 +26,7 @@ function KetepatanPeriodPicker({ month, currentMonth, onChange, busy = false }) 
         <CalendarClock size={14} aria-hidden="true" />
         Periode
       </span>
-      <Button type="button" size="icon" variant="outline" aria-label="Bulan sebelumnya" onClick={() => onChange(shiftMonth(month, -1))}>
+      <Button type="button" size="icon" variant="outline" aria-label="Bulan sebelumnya" disabled={Boolean(minMonth) && month <= minMonth} onClick={() => onChange(shiftMonth(month, -1))}>
         <ChevronLeft size={16} />
       </Button>
       <select

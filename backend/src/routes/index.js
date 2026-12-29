@@ -22,6 +22,7 @@ const notificationRoutes = require('./notificationRoutes');
 const recycleBinRoutes = require('./recycleBinRoutes');
 const jenisPenggantianRoutes = require('./jenisPenggantianRoutes');
 const lineCleaningRoutes = require('./lineCleaningRoutes');
+const workCalendarRoutes = require('./workCalendarRoutes');
 
 const router = express.Router();
 
@@ -47,5 +48,6 @@ router.use('/notifications', notificationRoutes);
 router.use('/recycle-bin', recycleBinRoutes);
 router.use('/jenis-penggantian', jenisPenggantianRoutes);
 router.use('/line-cleaning', lineCleaningRoutes);
+router.use('/work-calendar', workCalendarRoutes);
 
 module.exports = router;
