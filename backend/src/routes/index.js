@@ -24,6 +24,8 @@ const jenisPenggantianRoutes = require('./jenisPenggantianRoutes');
 const lineCleaningRoutes = require('./lineCleaningRoutes');
 const workCalendarRoutes = require('./workCalendarRoutes');
 
+const helpdeskRoutes = require('./helpdeskRoutes');
+
 const router = express.Router();
 
 router.use('/auth', authRoutes);
@@ -49,5 +51,6 @@ router.use('/recycle-bin', recycleBinRoutes);
 router.use('/jenis-penggantian', jenisPenggantianRoutes);
 router.use('/line-cleaning', lineCleaningRoutes);
 router.use('/work-calendar', workCalendarRoutes);
+router.use('/helpdesk', helpdeskRoutes);
 
 module.exports = router;

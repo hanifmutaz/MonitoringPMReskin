@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Monitor, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useCurrentPageHeader } from '../contexts/PageHeaderContext';
 import { useSidebar } from '../contexts/SidebarContext';
+import HelpdeskButton from './HelpdeskButton';
 import NotificationBell from './NotificationBell';
 import ThemeToggle from './ThemeToggle';
 // Tombol toggle sidebar pindah ke sini dari Sidebar.jsx (feedback via chat +
@@ -112,6 +113,7 @@ function Topbar() {
         >
           <Monitor className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
         </Link>
+        <HelpdeskButton />
         <ThemeToggle />
         <NotificationBell />
       </div>
